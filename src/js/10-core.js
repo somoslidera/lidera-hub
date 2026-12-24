@@ -8,7 +8,8 @@ const sb=window.supabase.createClient(SUPA_URL,SUPA_ANON,{auth:{persistSession:t
 // ---- estado global ----
 const S={
   me:null,           // {id,email}
-  papel:'leitor',    // admin|editor|leitor
+  papel:'leitor',    // admin|editor|consultor|leitor
+  portal:false,      // true quando quem entrou é uma pessoa do cliente
   membros:[],        // hub_membros + nomes
   tree:[],           // hub_arvore()
   byId:{},           // id -> nó da árvore
@@ -36,7 +37,8 @@ function fmtData(s,comHora){if(!s)return '';const d=new Date(s.length<=10?s+'T12
 function fmtRel(s){if(!s)return '';const d=new Date(s),diff=(Date.now()-d)/1000;if(diff<60)return 'agora mesmo';if(diff<3600)return 'há '+Math.floor(diff/60)+' min';if(diff<86400)return 'há '+Math.floor(diff/3600)+' h';if(diff<86400*7){const n=Math.floor(diff/86400);return n===1?'ontem':'há '+n+' dias';}const M=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];return d.getDate()+' de '+M[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?' de '+d.getFullYear():'');}
 function fmtBytes(n){n=+n||0;if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(0)+' KB';if(n<1073741824)return (n/1048576).toFixed(1)+' MB';return (n/1073741824).toFixed(2)+' GB';}
 function fmtNum(n,fmt){if(n==null||n==='')return '';n=+n;if(isNaN(n))return '';if(fmt==='reais')return n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});if(fmt==='pct')return n.toLocaleString('pt-BR',{maximumFractionDigits:2})+'%';return n.toLocaleString('pt-BR',{maximumFractionDigits:4});}
-const podeEditar=()=>S.papel==='admin'||S.papel==='editor';
+const podeEditar=()=>S.papel==='admin'||S.papel==='editor'||S.papel==='consultor';
+const podeGerir=()=>S.papel==='admin'||S.papel==='editor';
 const ehAdmin=()=>S.papel==='admin';
 const ehMobile=()=>window.matchMedia('(max-width:860px)').matches;
 
@@ -68,7 +70,7 @@ function confirmar(titulo,texto,opts){opts=opts||{};return new Promise(res=>{con
 function perguntar(titulo,valor,opts){opts=opts||{};return new Promise(res=>{const bg=modal('<div class="modal-h">'+esc(titulo)+'</div><div class="modal-b"><input class="input" id="p_v" value="'+esc(valor||'')+'" placeholder="'+esc(opts.ph||'')+'"></div><div class="modal-f"><button class="btn btn-ghost" id="p_nao">Cancelar</button><button class="btn btn-primary" id="p_sim">'+esc(opts.ok||'OK')+'</button></div>',{onFechar:()=>res(null)});const i=$('#p_v',bg);i.onkeydown=e=>{if(e.key==='Enter'){fecharModal(bg);res(i.value);}};$('#p_nao',bg).onclick=()=>{fecharModal(bg);res(null);};$('#p_sim',bg).onclick=()=>{fecharModal(bg);res(i.value);};setTimeout(()=>{i.focus();i.select();},40);});}
 
 // ---- tema ----
-function temaAplicar(){const t=localStorage.getItem('hub_tema')||'auto';const dark=t==='escuro'||(t==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.body.classList.toggle('dark',dark);document.documentElement.style.background=dark?'#191919':'';}
+function temaAplicar(){const t=localStorage.getItem('hub_tema')||'auto';const dark=!S.portal&&(t==='escuro'||(t==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches));document.body.classList.toggle('dark',dark);document.documentElement.style.background=dark?'#191919':'';}
 function temaCiclar(){const t=localStorage.getItem('hub_tema')||'auto';const nx={auto:'claro',claro:'escuro',escuro:'auto'}[t];localStorage.setItem('hub_tema',nx);temaAplicar();toast('Tema: '+(nx==='auto'?'automático':nx));}
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',temaAplicar);
 
@@ -79,7 +81,7 @@ function sbCollapse(v){document.body.classList.toggle('sb-closed',v);try{localSt
 if(localStorage.getItem('hub_sb')==='0')document.body.classList.add('sb-closed');
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.code==='Backslash'){e.preventDefault();sbCollapse(!document.body.classList.contains('sb-closed'));}});
 // ---- menu da conta ----
-function wsMenu(anchor){const t=localStorage.getItem('hub_tema')||'auto';const papel=({admin:'Administrador',editor:'Editor',leitor:'Leitor'})[S.papel]||'';
+function wsMenu(anchor){const t=localStorage.getItem('hub_tema')||'auto';const papel=({admin:'Administrador',editor:'Editor',consultor:'Consultor',leitor:'Leitor'})[S.papel]||'';
   const quem=(S.me&&(S.me.nome||S.me.email))||'';
   const tema=(k,n,ic)=>'<div class="pi" data-t="'+k+'"><span class="ico">'+ic+'</span><span>'+n+'</span>'+(t===k?'<span class="sub">'+IC.check+'</span>':'')+'</div>';
   const el=pop(anchor,'<div class="us"><span class="ws-ico">'+esc((quem||'L')[0].toUpperCase())+'</span><div style="min-width:0"><b>'+esc(quem)+'</b><span>'+esc((S.me&&S.me.email)||'')+(papel?' · '+papel:'')+'</span></div></div><div class="psep"></div>'+

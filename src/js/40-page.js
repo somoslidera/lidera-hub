@@ -1,12 +1,21 @@
 /* ===================== roteador, página, início, lixeira ===================== */
 async function roteador(){popFechar();const h=location.hash.replace(/^#/,'');const [tipo,id,extra]=h.split('/');
   if(h.indexOf('access_token')>=0||h.indexOf('type=recovery')>=0)return;
+  if(S.portal)return portalRota();
+  if(tipo==='entrar'&&id){history.replaceState(null,'',location.pathname+'#painel');return roteador();}
   if(PEEK)await peekFechar();
-  S.rota={tipo:tipo||'inicio',id:id||null,extra:extra||null};sbToggle(false);
-  if(S.rota.tipo==='p'&&id)abrirPaginaView(id);
-  else if(S.rota.tipo==='config')viewConfig(extra||id);
-  else if(S.rota.tipo==='lixeira')viewLixeira();
-  else viewInicio();
+  if(V.sujo)relSalvarAgora();if(V.rec)try{V.rec.stop();}catch(e){}
+  S.rota={tipo:tipo||'painel',id:id||null,extra:extra||null};sbToggle(false);const t=S.rota.tipo;if(t!=='v')C.view=null;
+  if(t==='p'&&id)abrirPaginaView(id);
+  else if(t==='config')viewConfig(extra||id);
+  else if(t==='lixeira')viewLixeira();
+  else if(t==='inicio')viewInicio();
+  else if(t==='clientes')viewClientes();
+  else if(t==='c'&&id)viewCliente();
+  else if(t==='v'&&id)viewVisita();
+  else if(t==='tarefas')viewTarefas();
+  else if(t==='agenda')viewAgenda();
+  else{S.rota.tipo='painel';viewPainel();}
   marcarAtivo();}
 window.addEventListener('hashchange',roteador);
 
@@ -14,7 +23,7 @@ window.addEventListener('hashchange',roteador);
 let CR_OCULTOS=[];
 function setCrumbs(itens){CR_OCULTOS=[];let vis=itens.map(c=>c);
   if(itens.length>4){CR_OCULTOS=itens.slice(1,-2);vis=[itens[0],{dots:true},itens[itens.length-2],itens[itens.length-1]];}
-  $('#crumbs').innerHTML=vis.map((c,i)=>(i?'<span class="sep">/</span>':'')+(c.dots?'<a onclick="crumbsOcultos(this)" title="Mostrar o caminho">…</a>':'<a class="'+(i===vis.length-1?'cur':'')+'" '+(c.id?'onclick="abrirPagina(\''+c.id+'\')"':c.go?'onclick="go(\''+c.go+'\')"':'')+'>'+(c.ico?'<span class="ci">'+c.ico+'</span>':'')+'<span>'+esc(c.t)+'</span></a>')).join('');}
+  $('#crumbs').innerHTML=vis.map((c,i)=>(i?'<span class="sep">/</span>':'')+(c.dots?'<a onclick="crumbsOcultos(this)" title="Mostrar o caminho">…</a>':'<a class="'+(i===vis.length-1?'cur':'')+'" '+(c.h?'onclick="location.hash=\'#'+c.h+'\'"':c.id?'onclick="abrirPagina(\''+c.id+'\')"':c.go?'onclick="go(\''+c.go+'\')"':'')+'>'+(c.ico?'<span class="ci">'+c.ico+'</span>':'')+'<span>'+esc(c.t)+'</span></a>')).join('');}
 function crumbsOcultos(a){const el=pop(a,CR_OCULTOS.map(c=>'<div class="pi" data-id="'+c.id+'"><span class="ico">'+(c.ico||'')+'</span><span>'+esc(c.t)+'</span></div>').join(''));$$('.pi',el).forEach(d=>d.onclick=()=>{popFechar();abrirPagina(d.dataset.id);});}
 function editadoTxt(p){return p&&p.atualizado_em?'Editado '+fmtRel(p.atualizado_em):'';}
 function renderTopActions(){const el=$('#top_actions');if(!el)return;if(!S.pagina||S.rota.tipo!=='p'||PEEK){if(!PEEK)el.innerHTML='';return;}const p=S.pagina;
@@ -116,7 +125,7 @@ function exportarMD(p){const md=blocosParaMD(p.conteudo);const blob=new Blob(['#
 
 // ---------- página inicial ----------
 function cartao(n){return '<a class="hcard" onclick="abrirPagina(\''+n.id+'\')" onmouseenter="prefetch(\''+n.id+'\')"><div class="hc-top"></div><div class="hc-ico">'+iconeDe(n)+'</div><div class="hc-t">'+esc(tituloDe(n))+'</div><div class="hc-m">'+esc(fmtRel(n.atualizado_em))+'</div></a>';}
-function viewInicio(){destruirEditor();S.pagina=null;renderTopActions();document.title='Hub · by Lidera';setCrumbs([{t:'Página inicial',go:'inicio',ico:IC.home}]);
+function viewInicio(){destruirEditor();S.pagina=null;renderTopActions();document.title='Hub · by Lidera';setCrumbs([{t:'Páginas recentes',go:'inicio',ico:IC.home}]);
   const h=new Date().getHours();const sauda=h<5?'Boa noite':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';const nome=(S.me.nome||S.me.email).split(' ')[0].split('@')[0];
   const raiz=filhosDe(null);const rec=S.recentes.map(id=>S.byId[id]).filter(n=>n&&!n.arquivada).slice(0,10);const favs=S.favoritos.map(f=>S.byId[f.pagina_id]).filter(Boolean);
   const c=$('#content');c.scrollTop=0;

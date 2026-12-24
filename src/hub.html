@@ -10,6 +10,8 @@
 <meta name="apple-mobile-web-app-title" content="Hub">
 <title>Hub · by Lidera</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231D3573'/%3E%3Ctext x='32' y='45' font-family='system-ui,sans-serif' font-size='38' font-weight='700' fill='%23fff' text-anchor='middle'%3EL%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400;1,700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@editorjs/editorjs@2.31.7/dist/editorjs.umd.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@editorjs/header@2.8.9/dist/header.umd.js"></script>
@@ -42,11 +44,18 @@
     </div>
     <div class="sb-tools">
       <a class="sb-item" onclick="buscaAbrir()"><span class="ico" data-ic="search"></span><span>Buscar</span></a>
-      <a class="sb-item" data-rota="inicio" onclick="go('inicio')"><span class="ico" data-ic="home"></span><span>Página inicial</span></a>
+      <a class="sb-item" data-rota="inicio" onclick="go('inicio')"><span class="ico" data-ic="home"></span><span>Páginas recentes</span></a>
     </div>
     <nav class="nav" id="nav">
+      <div class="nav-sec" id="nav_cons" style="margin-top:6px">
+        <div class="nav-lbl"><span>Consultoria</span></div>
+        <a class="sb-item" data-rota="painel" onclick="go('painel')"><span class="ico" data-ic="painel"></span><span>Painel</span></a>
+        <a class="sb-item" data-rota="clientes" onclick="go('clientes')"><span class="ico" data-ic="clientes"></span><span>Clientes</span></a>
+        <a class="sb-item" data-rota="tarefas" onclick="go('tarefas')"><span class="ico" data-ic="tarefa"></span><span>Ações</span><span class="sb-n" id="sb_n_tk" style="display:none"></span></a>
+        <a class="sb-item" data-rota="agenda" onclick="go('agenda')"><span class="ico" data-ic="calendario"></span><span>Agenda</span></a>
+      </div>
       <div class="nav-sec" id="nav_fav" style="margin-top:6px"></div>
-      <div class="nav-sec">
+      <div class="nav-sec" id="nav_pag">
         <div class="nav-lbl"><span>Páginas</span><button class="ic-btn" onclick="novaPagina(null)" title="Nova página" data-ic="plus"></button></div>
         <div id="nav_tree" class="tree"></div>
       </div>

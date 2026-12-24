@@ -1,7 +1,7 @@
 /* ===================== autenticação ===================== */
 function authBox(){return $('#authScreen');}
 function showLogin(){const b=authBox();b.style.display='flex';b.innerHTML=`<div class="auth-card">
-    <div class="auth-wm">Hub</div><div class="auth-by">A base de conhecimento da Lidera.</div>
+    <div class="auth-wm">Hub</div><div class="auth-by">O espaço de trabalho da Lidera.</div>
     <div class="auth-err" id="auth_err"></div>
     <div class="field"><label>E-mail</label><input class="input" id="auth_email" type="email" autocomplete="username" placeholder="Insira seu endereço de e-mail…"></div>
     <div class="field"><label>Senha</label><input class="input" id="auth_pass" type="password" autocomplete="current-password" placeholder="Insira sua senha…" onkeydown="if(event.key==='Enter')doLogin()"></div>
@@ -26,7 +26,7 @@ function telaNovaSenha(){const b=authBox();b.style.display='flex';b.innerHTML=`<
     <div class="field"><label>Repita</label><input class="input" id="np2" type="password" autocomplete="new-password"></div>
     <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="salvarNovaSenha()">Salvar senha</button></div>`;}
 async function salvarNovaSenha(){const a=$('#np1').value,b=$('#np2').value;if(a.length<6)return authErr('Ao menos 6 caracteres.');if(a!==b)return authErr('As senhas não conferem.');const {error}=await sb.auth.updateUser({password:a});if(error)return authErr(error.message);history.replaceState(null,'',location.pathname);toast('Senha salva!');await afterAuth();}
-async function logout(){await sb.auth.signOut();location.hash='';location.reload();}
+async function logout(){try{localStorage.removeItem('hub_chave');}catch(e){}await sb.auth.signOut();location.hash='';location.reload();}
 
 async function afterAuth(){
   let user;try{user=(await sb.auth.getUser()).data.user;}catch(e){}
@@ -36,10 +36,11 @@ async function afterAuth(){
   let papel=null;
   try{const p=(await sb.from('perfis').select('papel,nome').eq('id',user.id).maybeSingle()).data;if(p&&p.papel==='admin')papel='admin';if(p&&p.nome&&!S.me.nome)S.me.nome=p.nome;}catch(e){}
   try{const m=(await sb.from('hub_membros').select('*').eq('user_id',user.id).maybeSingle()).data;if(m){papel=papel==='admin'?'admin':m.papel;if(m.nome)S.me.nome=m.nome;}}catch(e){}
+  if(!papel){let pr=null;try{pr=(await sb.rpc('hub_portal',{})).data;}catch(e){}if(pr&&!pr.sem_acesso&&pr.cliente)return portalEntrar(pr);}
   if(!papel){const b=authBox();b.style.display='flex';b.innerHTML=`<div class="auth-card"><div class="auth-wm">Hub</div><div class="auth-by">A base de conhecimento da Lidera.</div>
-      <div style="font-size:15px;font-weight:600;margin-bottom:6px">Sem acesso ao Hub</div><div style="font-size:13.5px;color:var(--muted);line-height:1.5">A conta <b>${esc(S.me.email)}</b> ainda não foi liberada. Peça a um administrador para adicionar você em Configurações › Membros.</div>
+      <div style="font-size:15px;font-weight:600;margin-bottom:6px">Sem acesso ao Hub</div><div style="font-size:13.5px;color:var(--muted);line-height:1.5">A conta <b>${esc(S.me.email)}</b> ainda não foi liberada. Se você é da equipe da Lidera, peça a um administrador para adicionar você em Configurações › Membros. Se você é cliente, peça ao seu consultor o link de acesso.</div>
       <button class="btn btn-ghost" style="margin-top:18px" onclick="logout()">Sair</button></div>`;return;}
-  S.papel=papel;hideLogin();
+  S.papel=papel;document.body.classList.toggle('papel-consultor',papel==='consultor');hideLogin();
   await carregarBase();
   roteador();
   assinarRealtime();
