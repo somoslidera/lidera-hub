@@ -18,7 +18,7 @@ Object.assign(IC,{
 });
 
 document.querySelectorAll('[data-ic]').forEach(e=>{if(!e.innerHTML)e.innerHTML=IC[e.dataset.ic]||'';});
-function sbBadges(){const el=$('#sb_n_tk');if(!el||!S.me)return;const n=C.tarefas.filter(t=>!t.rascunho&&t.lado==='lidera'&&t.resp_user===S.me.id&&tkAtrasada(t)).length;el.textContent=n||'';el.style.display=n?'':'none';}
+function sbBadges(){const el=$('#sb_n_tk');if(!el||!S.me)return;const n=C.tarefas.filter(t=>!t.rascunho&&t.lado==='lidera'&&t.resp_user===S.me.id&&tkAtrasada(t)).length;el.textContent=n||'';el.style.display=n?'':'none';sbClientes();}
 const C={clientes:[],equipe:[],tarefas:[],visitas:[],ativ:[],ok:false,em:0,p:null,view:null,stale:false};
 const CF=JSON.parse(localStorage.getItem('hub_cf')||'{}');
 function cfSet(k,v){CF[k]=v;try{localStorage.setItem('hub_cf',JSON.stringify(CF));}catch(e){}}
@@ -103,14 +103,16 @@ function cSaude(c){
     if(c.sentimento===3){sinais.push({n:2,t:'Consultor sinalizou risco'});up(2);}else if(c.sentimento===2){sinais.push({n:1,t:'Consultor sinalizou atenção'});up(1);}
   }
   const neutro=!(c.status==='ativo'||c.status==='onboarding');
-  return {nivel:neutro?-1:nivel,sinais,ult,prox,dias,atL,atC,abL,abC,rasc,motivo:(sinais.filter(s=>s.n===nivel&&nivel>0)[0]||{}).t||''};
+  // cliente recém-cadastrado, ainda sem nenhum histórico: não é alarme, é começo
+  const novo=!neutro&&!vs.length&&!tk.length&&!(c.sentimento>=2);
+  return {novo,nivel:(neutro||novo)?-1:nivel,sinais,ult,prox,dias,atL,atC,abL,abC,rasc,motivo:(sinais.filter(s=>s.n===nivel&&nivel>0)[0]||{}).t||''};
 }
 const SD_CLS={'-1':'ne','0':'ok','1':'at','2':'cr'};
 const SD_TXT={'-1':'','0':'Em dia','1':'Atenção','2':'Crítico'};
 function saudeDot(s,comTexto){return '<span class="sd '+SD_CLS[s.nivel]+'"><i></i>'+(comTexto?'<span>'+SD_TXT[s.nivel]+'</span>':'')+'</span>';}
 
 // ---- moldura das telas ----
-function cTela(crumbs,titulo,html,opts){opts=opts||{};destruirEditor();S.pagina=null;renderTopActions();setCrumbs(crumbs);document.title=titulo+' · Hub';
+function cTela(crumbs,titulo,html,opts){opts=opts||{};destruirEditor();S.pagina=null;renderTopActions();topCons();setCrumbs(crumbs);document.title=titulo+' · Hub';
   const c=$('#content');const rol=opts.manter?c.scrollTop:0;c.innerHTML='<div class="cx'+(opts.manter?'':' entra')+(opts.cls?' '+opts.cls:'')+'">'+html+'</div>';c.scrollTop=rol;}
 function cCarregando(crumbs,titulo){cTela(crumbs,titulo,'<div class="carregando"><span class="spin"></span></div>');}
 function cRedesenhar(){if(!S.me||S.portal)return;if(!C.view)return;const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable)&&$('#content').contains(a)){C.stale=true;return;}if($('#modais').children.length){C.stale=true;return;}C.view(true);}

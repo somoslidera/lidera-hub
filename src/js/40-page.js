@@ -5,7 +5,7 @@ async function roteador(){popFechar();const h=location.hash.replace(/^#/,'');con
   if(tipo==='entrar'&&id){history.replaceState(null,'',location.pathname+'#painel');return roteador();}
   if(PEEK)await peekFechar();
   if(V.sujo)relSalvarAgora();if(V.rec)try{V.rec.stop();}catch(e){}
-  S.rota={tipo:tipo||'painel',id:id||null,extra:extra||null};sbToggle(false);const t=S.rota.tipo;if(t!=='v')C.view=null;
+  S.rota={tipo:tipo||'painel',id:id||null,extra:extra||null};sbToggle(false);const t=S.rota.tipo;uiRota(t);if(t!=='v')C.view=null;
   if(t==='p'&&id)abrirPaginaView(id);
   else if(t==='config')viewConfig(extra||id);
   else if(t==='lixeira')viewLixeira();
@@ -142,18 +142,18 @@ async function restaurar(id){await sb.from('hub_paginas').update({arquivada:fals
 async function apagarDeVez(id){if(!await confirmar('Excluir de vez','Isso apaga a página, as subpáginas e o histórico. Os arquivos continuam no Google Drive. Não dá para desfazer.',{danger:true,ok:'Excluir'}))return;await sb.from('hub_paginas').delete().eq('id',id);delete S.cache[id];S.tree=S.tree.filter(x=>x.id!==id);indexarArvore();renderTree();toast('Página excluída');viewLixeira();}
 
 // ---------- busca ----------
-function buscaAbrir(){if($('.busca'))return;let sel=0,res=[];const bg=modal('<div class="busca-in"><span class="ico">'+IC.search+'</span><input id="bq" placeholder="Buscar em Lidera…" autocomplete="off"></div><div class="busca-res" id="bres"></div>',{cls:'busca'});
-  const linha=(r,i,trecho)=>'<div class="br'+(i===sel?' sel':'')+'" data-id="'+r.id+'"><span class="bi">'+iconeDe(r)+'</span><div class="grow" style="min-width:0"><div class="bt">'+esc(r.titulo||'Sem título')+'</div>'+(caminhoDe(r)?'<div class="bp">'+esc(caminhoDe(r))+'</div>':'')+(trecho?'<div class="bs">'+trecho.replace(/<(?!\/?b>)[^>]*>/g,'')+'</div>':'')+'</div></div>';
+function buscaAbrir(){if($('.busca'))return;let sel=0,res=[];const bg=modal('<div class="busca-in"><span class="ico">'+IC.search+'</span><input id="bq" placeholder="Buscar cliente ou página…" autocomplete="off"></div><div class="busca-res" id="bres"></div>',{cls:'busca'});
+  const linha=(r,i,trecho)=>'<div class="br'+(i===sel?' sel':'')+'" data-id="'+r.id+'"'+(r._cli?' data-cli="1"':'')+'><span class="bi">'+(r._cli?cliIcone(r._cli,'sm'):iconeDe(r))+'</span><div class="grow" style="min-width:0"><div class="bt">'+esc(r.titulo||'Sem título')+'</div>'+(r._cli?'<div class="bp">Cliente'+(r._cli.cidade?' · '+esc(r._cli.cidade):'')+'</div>':(caminhoDe(r)?'<div class="bp">'+esc(caminhoDe(r))+'</div>':''))+(trecho?'<div class="bs">'+trecho.replace(/<(?!\/?b>)[^>]*>/g,'')+'</div>':'')+'</div></div>';
   const render=()=>{const el=$('#bres',bg);const q=$('#bq',bg).value.trim();
-    if(!q){const rec=S.recentes.map(id=>S.byId[id]).filter(Boolean).slice(0,8);res=rec;el.innerHTML=rec.length?'<div class="busca-lbl">Recentes</div>'+rec.map((n,i)=>linha(n,i)).join(''):'<div class="vazio-box">Digite para buscar em todas as páginas.</div>';}
+    if(!q){const rec=S.recentes.map(id=>S.byId[id]).filter(Boolean).slice(0,8);res=rec;el.innerHTML=rec.length?'<div class="busca-lbl">Recentes</div>'+rec.map((n,i)=>linha(n,i)).join(''):'<div class="vazio-box">Digite para buscar clientes e páginas.</div>';}
     else el.innerHTML=res.length?res.map((r,i)=>linha(r,i,r.trecho)).join(''):'<div class="vazio-box">Nenhum resultado.</div>';
-    $$('.br',el).forEach(d=>{d.onclick=()=>{fecharModal(bg);abrirPagina(d.dataset.id);};d.onmouseenter=()=>prefetch(d.dataset.id);});
+    $$('.br',el).forEach(d=>{d.onclick=()=>{fecharModal(bg);d.dataset.cli?go('c',d.dataset.id):abrirPagina(d.dataset.id);};d.onmouseenter=()=>{if(!d.dataset.cli)prefetch(d.dataset.id);};});
     const s=$('.br.sel',el);s&&s.scrollIntoView({block:'nearest'});};
   // primeiro os títulos que já estão na memória (instantâneo), depois o conteúdo no servidor
-  const local=q=>{const k=q.toLowerCase();return S.tree.filter(n=>!n.arquivada&&(n.titulo||'').toLowerCase().includes(k)).slice(0,12);};
-  const buscar=debounce(async q=>{if(!q)return;const {data}=await sb.rpc('hub_busca',{q,lim:30});if($('#bq',bg)&&$('#bq',bg).value.trim()!==q)return;const ids=new Set((data||[]).map(r=>r.id));res=(data||[]).concat(local(q).filter(n=>!ids.has(n.id)));sel=Math.min(sel,Math.max(res.length-1,0));render();},180);
+  const local=q=>{const k=q.toLowerCase();const cl=(S.portal?[]:C.clientes).filter(c=>!c.arquivado&&(c.nome||'').toLowerCase().includes(k)).slice(0,6).map(c=>({id:c.id,titulo:c.nome,_cli:c}));return cl.concat(S.tree.filter(n=>!n.arquivada&&(n.titulo||'').toLowerCase().includes(k)).slice(0,12));};
+  const buscar=debounce(async q=>{if(!q)return;const {data}=await sb.rpc('hub_busca',{q,lim:30});if($('#bq',bg)&&$('#bq',bg).value.trim()!==q)return;const ids=new Set((data||[]).map(r=>r.id));const loc=local(q);res=loc.filter(n=>n._cli).concat(data||[]).concat(loc.filter(n=>!n._cli&&!ids.has(n.id)));sel=Math.min(sel,Math.max(res.length-1,0));render();},180);
   const inp=$('#bq',bg);inp.oninput=()=>{const q=inp.value.trim();sel=0;res=q?local(q):[];render();buscar(q);};
-  inp.onkeydown=e=>{if(e.key==='ArrowDown'){sel=Math.min(sel+1,res.length-1);render();e.preventDefault();}else if(e.key==='ArrowUp'){sel=Math.max(sel-1,0);render();e.preventDefault();}else if(e.key==='Enter'&&res[sel]){fecharModal(bg);abrirPagina(res[sel].id);}};
+  inp.onkeydown=e=>{if(e.key==='ArrowDown'){sel=Math.min(sel+1,res.length-1);render();e.preventDefault();}else if(e.key==='ArrowUp'){sel=Math.max(sel-1,0);render();e.preventDefault();}else if(e.key==='Enter'&&res[sel]){fecharModal(bg);res[sel]._cli?go('c',res[sel].id):abrirPagina(res[sel].id);}};
   render();}
 function caminhoDe(r){const pid=r.base_id||r.parent_id;if(!pid)return '';const n=S.byId[pid];if(!n)return '';return ancestrais(n.id).map(tituloDe).concat([tituloDe(n)]).join(' / ');}
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();buscaAbrir();}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'){e.preventDefault();S.dirty=true;salvarAgora();}});

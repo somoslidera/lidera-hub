@@ -38,7 +38,7 @@
 <div class="app" id="app">
   <aside class="sidebar" id="sidebar">
     <div class="sb-head">
-      <button class="ws" onclick="wsMenu(this)" title="Conta e preferências"><span class="ws-ico">L</span><span class="ws-nome">Lidera</span><span data-ic="chevd"></span></button>
+      <button class="ws" onclick="wsMenu(this)" title="Conta e preferências"><span class="ws-ico">L</span><span class="ws-nome">Lidera<i>Hub</i></span><span data-ic="chevd"></span></button>
       <button class="ic-btn" onclick="ehMobile()?sbToggle(false):sbCollapse(true)" title="Fechar barra lateral" data-ic="collapse"></button>
       <button class="ic-btn fixo" onclick="novaPagina(null)" title="Nova página" data-ic="edit"></button>
     </div>
@@ -53,6 +53,7 @@
         <a class="sb-item" data-rota="clientes" onclick="go('clientes')"><span class="ico" data-ic="clientes"></span><span>Clientes</span></a>
         <a class="sb-item" data-rota="tarefas" onclick="go('tarefas')"><span class="ico" data-ic="tarefa"></span><span>Ações</span><span class="sb-n" id="sb_n_tk" style="display:none"></span></a>
         <a class="sb-item" data-rota="agenda" onclick="go('agenda')"><span class="ico" data-ic="calendario"></span><span>Agenda</span></a>
+        <div id="nav_cli"></div>
       </div>
       <div class="nav-sec" id="nav_fav" style="margin-top:6px"></div>
       <div class="nav-sec" id="nav_pag">
