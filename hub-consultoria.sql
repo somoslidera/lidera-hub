@@ -418,7 +418,8 @@ begin
     'clientes', v_lista,
     'cliente', jsonb_build_object('id', c.id, 'nome', c.nome, 'icone', c.icone, 'objetivo', c.objetivo,
        'plano', case when v_gestor and c.plano_portal then c.plano else '[]'::jsonb end,
-       'pastas', (select coalesce(jsonb_agg(p), '[]'::jsonb) from jsonb_array_elements(c.pastas) p where coalesce((p->>'portal')::boolean, false))),
+       'pastas', (select coalesce(jsonb_agg(p), '[]'::jsonb) from jsonb_array_elements(c.pastas) p where coalesce((p->>'portal')::boolean, false)),
+       'indicadores', case when v_gestor then (select coalesce(jsonb_agg(i), '[]'::jsonb) from jsonb_array_elements(case when jsonb_typeof(c.dados->'indicadores') = 'array' then c.dados->'indicadores' else '[]'::jsonb end) i where coalesce((i->>'portal')::boolean, false)) else '[]'::jsonb end),
     'equipe', (select coalesce(jsonb_agg(jsonb_build_object('nome', coalesce(nullif(m.nome, ''), m.email), 'funcao', e.funcao) order by e.funcao desc, m.nome), '[]'::jsonb)
                from hub_cliente_equipe e join hub_membros m on m.user_id = e.user_id where e.cliente_id = c.id),
     'pessoas', case when v_gestor then (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'nome', x.nome) order by x.nome), '[]'::jsonb) from hub_cliente_acessos x where x.cliente_id = c.id and x.ativo) else '[]'::jsonb end,

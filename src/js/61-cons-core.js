@@ -101,10 +101,11 @@ function cSaude(c){
     if(atC>=5){sinais.push({n:2,t:atC+' ações do cliente em atraso'});up(2);}else if(atC>=2){sinais.push({n:1,t:atC+' ações do cliente em atraso'});up(1);}else sinais.push({n:0,t:atC?'1 ação do cliente em atraso':'Cliente em dia'});
     if(!prox){sinais.push({n:1,t:'Sem próxima visita agendada'});up(1);}else sinais.push({n:0,t:'Próxima visita '+fmtQuando(prox.data)});
     if(c.sentimento===3){sinais.push({n:2,t:'Consultor sinalizou risco'});up(2);}else if(c.sentimento===2){sinais.push({n:1,t:'Consultor sinalizou atenção'});up(1);}
+    if(c.fim){const fd=difDias(c.fim);if(fd<0){sinais.push({n:2,t:'Contrato venceu em '+fmtDia(c.fim)});up(2);}else if(fd<=60){sinais.push({n:1,t:'Contrato termina em '+fd+(fd===1?' dia':' dias')});up(1);}}
   }
   const neutro=!(c.status==='ativo'||c.status==='onboarding');
   // cliente recém-cadastrado, ainda sem nenhum histórico: não é alarme, é começo
-  const novo=!neutro&&!vs.length&&!tk.length&&!(c.sentimento>=2);
+  const novo=!neutro&&!vs.length&&!tk.length&&!(c.sentimento>=2)&&!(c.fim&&difDias(c.fim)<=60);
   return {novo,nivel:(neutro||novo)?-1:nivel,sinais,ult,prox,dias,atL,atC,abL,abC,rasc,motivo:(sinais.filter(s=>s.n===nivel&&nivel>0)[0]||{}).t||''};
 }
 const SD_CLS={'-1':'ne','0':'ok','1':'at','2':'cr'};

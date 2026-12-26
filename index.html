@@ -1200,6 +1200,65 @@ body.dark .hero .seg button.on{background:#fff;color:#121E50}
 .cc-n b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.22}
 .passos-g{grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}
 
+/* ---------- resultados (indicadores) ---------- */
+.res-top{display:flex;align-items:center;gap:14px;margin:18px 0 14px}.res-top h2{font-size:17px;font-weight:650}.res-top p{font-size:13px;color:var(--muted)}
+.inds{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.ind{display:flex;flex-direction:column;gap:4px;padding:16px 18px 13px;background:var(--surf,#fff);border:1px solid var(--surf-line,rgba(26,43,107,.10));border-radius:14px;box-shadow:var(--sh-1);color:inherit;min-width:0;transition:transform .16s,box-shadow .16s}
+a.ind{cursor:pointer}a.ind:hover{transform:translateY(-3px);box-shadow:var(--sh-2)}
+.ind-h{display:flex;align-items:flex-start;gap:8px}.ind-h b{flex:1;font-size:13px;font-weight:600;color:var(--muted);line-height:1.35}.ind-p{color:var(--soft);display:flex}.ind-p svg{width:15px;height:15px}
+.ind-v{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}.ind-v>b{font-size:27px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.ind-d{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}.ind-d.ok{color:#17805A}.ind-d.cr{color:#C2413B}body.dark .ind-d.ok{color:#4FD3A0}body.dark .ind-d.cr{color:#FF8A82}
+.ind-sp{width:100%;height:auto;display:block;margin:4px 0 2px;overflow:visible}
+.sp-a{fill:var(--pri-bg,rgba(31,53,133,.08));stroke:none}.sp-l{fill:none;stroke:var(--pri,#1F3585);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.sp-m{stroke:var(--gold,#B8934A);stroke-width:1.4;stroke-dasharray:4 4}.sp-d{fill:var(--pri,#1F3585);stroke:var(--surf,#fff);stroke-width:1.4}.sp-d.ok{fill:#1FA574}.sp-d.cr{fill:#D9534F}
+.ind-s1{font-size:12.5px;color:var(--soft);padding:16px 0 14px}
+.ind-f{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--soft)}
+.inds.pt{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.inds.pt .ind{box-shadow:none;border-color:rgba(38,39,43,.10)}
+.ind-pt{display:grid;grid-template-columns:86px 86px 1fr 30px;gap:6px;align-items:center;margin-bottom:6px}
+.res-l{display:flex;flex-direction:column}.res-i{display:flex;align-items:baseline;gap:10px;padding:7px 10px;margin:0 -10px;border-radius:10px;cursor:pointer;color:inherit}.res-i:hover{background:var(--hover)}
+.res-i span:first-child{flex:1;min-width:0;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.res-i b{font-size:14.5px;font-weight:650}
+
+/* ---------- preparação da visita ---------- */
+.prep{margin:16px 0 18px;padding:16px 18px;border-radius:var(--r);background:linear-gradient(135deg,rgba(31,53,133,.06),rgba(184,147,74,.09));border:1px solid rgba(31,53,133,.14)}
+body.dark .prep{background:linear-gradient(135deg,rgba(96,126,245,.12),rgba(184,147,74,.10));border-color:rgba(255,255,255,.10)}
+.prep-h{display:flex;align-items:center;gap:12px}.prep-h b{display:block;font-size:15px;font-weight:650}.prep-h i{font-style:normal;font-size:12.5px;color:var(--muted)}
+.prep-i{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--pri-bg);color:var(--pri-ink);flex-shrink:0}.prep-i svg{width:17px;height:17px}
+.prep-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.prep-c{display:flex;flex-direction:column;gap:1px;padding:11px 13px;background:var(--surf);border:1px solid var(--surf-line);border-radius:11px;min-width:0}
+.prep-c span{font-size:11.5px;color:var(--muted);font-weight:500}.prep-c b{font-size:15.5px;font-weight:650}.prep-c i{font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.prep-c.cr i{color:#C2413B;font-weight:600}body.dark .prep-c.cr i{color:#FF8A82}
+.prep-l{margin-top:13px;font-size:13.5px}.prep-l>b{font-weight:600}.prep-l ul{margin:5px 0 0 18px;color:var(--ink-2);line-height:1.6}
+.prep-ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.prep-ch>span{display:inline-flex;align-items:baseline;gap:6px;padding:4px 10px;border-radius:99px;background:var(--surf);border:1px solid var(--surf-line);font-size:12.5px}
+
+/* ---------- prospectos: funil ---------- */
+.funil{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:16px;align-items:start}
+.fn-col{background:var(--surf-2);border:1px solid var(--surf-line);border-radius:var(--r);padding:12px;min-width:0}
+.fn-ch{display:flex;align-items:center;gap:8px;padding:2px 4px 10px}.fn-ch b{font-size:13px;font-weight:650}.fn-ch i{font-style:normal;font-size:12px;color:var(--muted);background:var(--pri-bg);border-radius:99px;padding:0 8px;line-height:20px}
+.fn-c{display:block;padding:12px 13px;background:var(--surf);border:1px solid var(--surf-line);border-radius:12px;box-shadow:var(--sh-1);margin-bottom:9px;color:inherit;cursor:pointer;transition:transform .16s,box-shadow .16s}.fn-c:hover{transform:translateY(-2px);box-shadow:var(--sh-2)}
+.fn-ct{display:flex;align-items:center;gap:9px}.fn-ct b{font-size:14px;font-weight:650;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fn-ps{font-size:13px;color:var(--ink-2);margin-top:8px;line-height:1.4}.fn-ps.sem{color:var(--soft)}
+.fn-cf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;font-size:12px;color:var(--muted)}
+.fn-av{display:inline-flex;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--pri-ink);padding:3px 4px 3px 8px;border-radius:8px}.fn-av:hover{background:var(--pri-bg)}.fn-av svg{width:14px;height:14px}
+.fn-vz{font-size:12.5px;color:var(--soft);padding:10px 4px 14px}
+.fn-et{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.fn-et button{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 6px;border-radius:99px;background:var(--surf);border:1px solid var(--surf-line);font-size:13px;font-weight:500;color:var(--muted)}
+.fn-et button i{font-style:normal;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--pri-bg);color:var(--pri-ink);font-size:12px;font-weight:650}.fn-et button i svg{width:13px;height:13px}
+.fn-et button.on{background:var(--pri);border-color:var(--pri);color:#fff}.fn-et button.on i{background:rgba(255,255,255,.22);color:#fff}.fn-et button.ok{color:var(--ink)}
+.fn-f{display:flex;gap:12px;margin-top:14px;align-items:flex-end}.fn-f .field{margin:0}.fn-f .grow{flex:1;min-width:0}.fn-f label em{font-style:normal;color:#C2413B}
+.fn-b{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+
+/* ---------- entrega do mês ---------- */
+.ems{display:flex;flex-direction:column}.em{display:flex;align-items:center;gap:11px;padding:7px 10px;margin:0 -10px;border-radius:10px;cursor:pointer;color:inherit}.em:hover{background:var(--hover)}
+.em-n{flex:1;min-width:0;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.em-d{display:flex;gap:5px}.em-d i{width:22px;height:8px;border-radius:99px;background:var(--pri-bg);box-shadow:inset 0 0 0 1px var(--surf-line)}.em-d i.f{background:var(--pri);box-shadow:none}.em-d i.m{background:var(--gold-2);box-shadow:none}
+.em-t{display:flex;flex-direction:column;align-items:flex-end;min-width:96px;line-height:1.25}.em-t b{font-size:13px;font-weight:650}.em-t i,.em-t em{font-style:normal;font-size:11.5px;color:var(--muted)}.em-t em{color:#B26A00;font-weight:600}body.dark .em-t em{color:#F2B34B}
+
+@media (max-width:860px){.funil{grid-template-columns:1fr}.fn-f{flex-direction:column;align-items:stretch}.em-d{display:none}.res-top{flex-wrap:wrap}.ind-pt{grid-template-columns:78px 78px 1fr 30px}}
+
+.prep-h{flex-wrap:wrap}.prep-h .grow{flex:1;min-width:150px}
+@media (max-width:1420px){body.rota-cons .chero .tabs button svg.i{display:none}.chero .tabs button{padding:0 11px}}
+.inds.pt{--surf:#fff;--pri:#1F3585;--pri-bg:rgba(31,53,133,.08);--gold:#B8934A}
+.inds.pt .ind{background:#fff;border-color:rgba(38,39,43,.10);box-shadow:none}.inds.pt .ind-d.ok{color:#17805A}.inds.pt .ind-d.cr{color:#C2413B}
+
 </style>
 </head>
 <body>
@@ -2352,10 +2411,11 @@ function cSaude(c){
     if(atC>=5){sinais.push({n:2,t:atC+' ações do cliente em atraso'});up(2);}else if(atC>=2){sinais.push({n:1,t:atC+' ações do cliente em atraso'});up(1);}else sinais.push({n:0,t:atC?'1 ação do cliente em atraso':'Cliente em dia'});
     if(!prox){sinais.push({n:1,t:'Sem próxima visita agendada'});up(1);}else sinais.push({n:0,t:'Próxima visita '+fmtQuando(prox.data)});
     if(c.sentimento===3){sinais.push({n:2,t:'Consultor sinalizou risco'});up(2);}else if(c.sentimento===2){sinais.push({n:1,t:'Consultor sinalizou atenção'});up(1);}
+    if(c.fim){const fd=difDias(c.fim);if(fd<0){sinais.push({n:2,t:'Contrato venceu em '+fmtDia(c.fim)});up(2);}else if(fd<=60){sinais.push({n:1,t:'Contrato termina em '+fd+(fd===1?' dia':' dias')});up(1);}}
   }
   const neutro=!(c.status==='ativo'||c.status==='onboarding');
   // cliente recém-cadastrado, ainda sem nenhum histórico: não é alarme, é começo
-  const novo=!neutro&&!vs.length&&!tk.length&&!(c.sentimento>=2);
+  const novo=!neutro&&!vs.length&&!tk.length&&!(c.sentimento>=2)&&!(c.fim&&difDias(c.fim)<=60);
   return {novo,nivel:(neutro||novo)?-1:nivel,sinais,ult,prox,dias,atL,atC,abL,abC,rasc,motivo:(sinais.filter(s=>s.n===nivel&&nivel>0)[0]||{}).t||''};
 }
 const SD_CLS={'-1':'ne','0':'ok','1':'at','2':'cr'};
@@ -2499,6 +2559,7 @@ async function viewPainel(manter){if(!S.me)return;C.view=viewPainel;const cr=[{t
   const pend=[];
   semReg.forEach(v=>pend.push('<a class="pd" data-x="ir" data-r="v" data-id="'+v.id+'"><span class="pd-i am">'+IC.calendario+'</span><span class="pd-t"><b>'+esc((cCli(v.cliente_id)||{}).nome||'')+'</b>A visita de '+fmtDia(v.data)+' ainda está como agendada</span><span class="pd-a">Registrar</span></a>'));
   relPend.forEach(v=>pend.push('<a class="pd" data-x="ir" data-r="v" data-id="'+v.id+'"><span class="pd-i az">'+IC.relatorio+'</span><span class="pd-t"><b>'+esc((cCli(v.cliente_id)||{}).nome||'')+'</b>'+(v.relatorio_status==='rascunho'?'Relatório em rascunho':'Falta o relatório')+' da visita de '+fmtDia(v.data)+'</span><span class="pd-a">'+(v.relatorio_status==='rascunho'?'Continuar':'Escrever')+'</span></a>'));
+  painelExtras(pend,ativos,cls);
   const semProxHtml=semProx.length?(semProx.length<=3?semProx.map(c=>'<a class="pd" data-x="vis-nova" data-id="'+c.id+'"><span class="pd-i">'+IC.visita+'</span><span class="pd-t"><b>'+esc(c.nome)+'</b>Sem próxima visita marcada</span><span class="pd-a">Agendar</span></a>').join(''):
     '<div class="pd pd-grupo"><span class="pd-i">'+IC.visita+'</span><span class="pd-t"><b>'+semProx.length+' clientes sem próxima visita</b><span class="pd-chips">'+semProx.slice(0,10).map(c=>'<a class="chip" data-x="vis-nova" data-id="'+c.id+'">'+cliIcone(c,'sm')+esc(c.nome)+'</a>').join('')+(semProx.length>10?'<a class="chip" data-x="ir" data-r="agenda">+'+(semProx.length-10)+'</a>':'')+'</span></span></div>'):'';
   const niv=[0,0,0];let nvs=0;ativos.forEach(c=>{const n=sd[c.id].nivel;if(sd[c.id].novo)nvs++;else if(n>=0)niv[n]++;});
@@ -2525,11 +2586,13 @@ async function viewPainel(manter){if(!S.me)return;C.view=viewPainel;const cr=[{t
     '<div class="dash"><div class="dcol">'+
       card('Precisa de você',(pend.length||semProxHtml?'<div class="pds">'+pend.slice(0,7).join('')+semProxHtml+'</div>'+(pend.length>7?'<div class="mais soft">e mais '+(pend.length-7)+'</div>':''):vazioUI(IC.check,'Nada pendente por aqui','Relatórios em dia e todos os clientes com visita marcada.')),pend.length?'<span class="sec-b">'+(pend.length+semProx.length)+'</span>':'')+
       card('Ritmo da consultoria',!meses.some(m=>m.v)&&!abertas&&!feitas30?vazioUI(IC.calendario,'O ritmo aparece aqui','A cada visita registrada, o gráfico mostra as visitas por mês e o andamento das ações.','<button class="btn btn-soft btn-sm" data-x="vis-nova">'+IC.plus+'Registrar a primeira visita</button>'):'<div class="ritmo"><div class="ritmo-g"><div class="ritmo-t">Visitas realizadas por mês</div>'+barras(meses)+'</div><div class="ritmo-s"><div><b data-cu="'+feitas30+'">'+feitas30+'</b><span>ações concluídas em 30 dias</span></div><div><b data-cu="'+abertas+'">'+abertas+'</b><span>ações em aberto</span></div><div>'+(abertas?anel(emDia,46)+'<span>das ações dentro do prazo</span>':'<b>·</b><span>sem ações em aberto</span>')+'</div></div></div>')+
+      entregaMesCard(ativos,vis,card)+
       card('Minhas ações',(minhas.length?'<div class="tks">'+minhas.slice(0,7).map(t=>tkLinha(t,{cliente:true,lado:false})).join('')+'</div>'+(minhas.length>7?'<div class="mais soft">e mais '+(minhas.length-7)+'</div>':''):vazioUI(IC.tarefa,'Nenhuma ação aberta no seu nome','As ações nascem do relatório de cada visita.')),'<a class="sec-l" data-x="ir" data-r="tarefas" data-id="minhas">ver todas</a>')+
     '</div><div class="dcol">'+
       card('Próximas visitas',(prox.length?'<div class="viss">'+prox.map(v=>visLinha(v,{cliente:true})).join('')+'</div>':vazioUI(IC.calendario,'Nenhuma visita marcada','','<button class="btn btn-soft btn-sm" data-x="vis-nova">'+IC.plus+'Agendar</button>')),'<a class="sec-l" data-x="ir" data-r="agenda">agenda</a>')+
       card('Saúde da carteira','<div class="saude">'+rosca([{v:niv[0],cor:SD_COR[0]},{v:niv[1],cor:SD_COR[1]},{v:niv[2],cor:SD_COR[2]},{v:nvs,cor:'var(--nv)'}],ativos.length,ativos.length===1?'cliente':'clientes')+'<div class="saude-l"><div><i style="background:'+SD_COR[0]+'"></i><span>Em dia</span><b>'+niv[0]+'</b></div><div><i style="background:'+SD_COR[1]+'"></i><span>Atenção</span><b>'+niv[1]+'</b></div><div><i style="background:'+SD_COR[2]+'"></i><span>Crítico</span><b>'+niv[2]+'</b></div>'+(nvs?'<div><i style="background:var(--nv)"></i><span>A começar</span><b>'+nvs+'</b></div>':'')+'</div></div>'+
         (atencao.length?'<div class="cart">'+atencao.slice(0,5).map(c=>'<a class="cart-i" data-x="ir" data-r="c" data-id="'+c.id+'">'+cliIcone(c,'sm')+'<span class="cart-n2"><b>'+esc(c.nome)+'</b><i>'+esc(sd[c.id].motivo||'')+'</i></span>'+saudeDot(sd[c.id])+'</a>').join('')+'</div>'+(atencao.length>5?'<div class="mais soft">e mais '+(atencao.length-5)+'</div>':''):''),'<a class="sec-l" data-x="ir" data-r="clientes">clientes</a>')+
+      prospCard(cls,card)+
       (atv.length?card('Movimento recente','<div class="atvs">'+atv.map(a=>atvLinha(a,true)).join('')+'</div>'):'')+
     '</div></div>',{manter});if(!manter)contar();}
 
@@ -2554,8 +2617,8 @@ async function viewClientes(manter){C.view=viewClientes;const cr=[{t:'Clientes',
     '<div class="cc-f">'+avEquipe(c.id,4)+'<span class="cc-ir">Abrir'+(IC.chevr||'')+'</span></div></a>';};
   cTela(cr,'Clientes','<div class="cx-h"><div><h1 class="cx-t">Clientes</h1><div class="cx-sub">'+cls.length+(cls.length===1?' cliente':' clientes')+(q?' na busca':'')+'</div></div><div class="cx-acts">'+escopoSeg()+(podeGerir()?'<button class="btn btn-primary" data-x="cli-novo">'+IC.plus+'Novo cliente</button>':'')+'</div></div>'+
     '<div class="filtros"><div class="busca-l">'+IC.search+'<input id="cli_q" placeholder="Buscar cliente…" value="'+esc(C.cliQ||'')+'"></div><div class="pills">'+fs.filter(x=>x[0]==='ativos'||x[0]==='todos'||f===x[0]||nf(x[0])).map(x=>'<button class="pill'+(f===x[0]?' on':'')+'" data-x="cli-f" data-id="'+x[0]+'">'+x[1]+'<i>'+nf(x[0])+'</i></button>').join('')+'</div>'+
-      '<div class="seg sm vista"><button class="'+(vista==='cartoes'?'on':'')+'" data-x="cli-vista" data-id="cartoes" title="Cartões">'+IC.painel+'</button><button class="'+(vista==='lista'?'on':'')+'" data-x="cli-vista" data-id="lista" title="Lista">'+(IC.lista||IC.menu)+'</button></div></div>'+
-    (cls.length?(vista==='cartoes'?'<div class="ccs">'+cls.map(cartao).join('')+'</div>':'<div class="cls tabela"><div class="cl cab"><span></span><span class="cl-n">Cliente</span><span class="cl-s">Situação</span><span class="cl-h">Saúde</span><span class="cl-v">Próxima visita</span><span class="cl-a">Ações abertas</span><span class="cl-e">Equipe</span></div>'+cls.map(linha).join('')+'</div>'):
+      (f==='prospecto'?'':'<div class="seg sm vista"><button class="'+(vista==='cartoes'?'on':'')+'" data-x="cli-vista" data-id="cartoes" title="Cartões">'+IC.painel+'</button><button class="'+(vista==='lista'?'on':'')+'" data-x="cli-vista" data-id="lista" title="Lista">'+(IC.lista||IC.menu)+'</button></div>')+'</div>'+
+    (cls.length?(f==='prospecto'?funilHTML(cls):vista==='cartoes'?'<div class="ccs">'+cls.map(cartao).join('')+'</div>':'<div class="cls tabela"><div class="cl cab"><span></span><span class="cl-n">Cliente</span><span class="cl-s">Situação</span><span class="cl-h">Saúde</span><span class="cl-v">Próxima visita</span><span class="cl-a">Ações abertas</span><span class="cl-e">Equipe</span></div>'+cls.map(linha).join('')+'</div>'):
       vazioUI(IC.clientes,C.clientes.length?'Nenhum cliente neste filtro':'Nenhum cliente cadastrado ainda',C.clientes.length?'Troque o filtro ou a busca.':'Cadastre o primeiro cliente para começar.',podeGerir()&&!C.clientes.length?'<button class="btn btn-primary" data-x="cli-novo">'+IC.plus+'Novo cliente</button>':'')),{manter});
   const i=$('#cli_q');if(i){i.oninput=debounce(()=>{C.cliQ=i.value;const p=i.selectionStart;viewClientes(true).then(()=>{const n=$('#cli_q');if(n){n.focus();n.setSelectionRange(p,p);}});},180);}}
 AX['cli-f']=id=>{cfSet('cliSt',id);viewClientes(true);};
@@ -2630,7 +2693,7 @@ async function viewAgenda(manter){C.view=viewAgenda;const cr=[{t:'Agenda',go:'ag
 
 const cliPagLk=c=>'<a class="pg-lk" onclick="abrirPagina(\''+c.pagina_id+'\')"><span class="ti">'+IC.page+'</span><span>Páginas de '+esc(c.nome)+'</span></a>';
 /* ===================== consultoria: a página de um cliente ===================== */
-const ABAS_CLI=[['geral','Visão geral'],['visitas','Visitas'],['acoes','Ações'],['arquivos','Arquivos'],['plano','Plano'],['portal','Portal'],['cadastro','Cadastro']];
+const ABAS_CLI=[['geral','Visão geral'],['visitas','Visitas'],['acoes','Ações'],['arquivos','Arquivos'],['plano','Plano'],['resultados','Resultados'],['portal','Portal'],['cadastro','Cadastro']];
 async function cliSalvar(id,patch){const c=cCli(id);if(c)Object.assign(c,patch);const {data,error}=await sb.from('hub_clientes').update(patch).eq('id',id).select().single();if(error){toast('Não deu para salvar: '+error.message,{erro:true});return null;}if(c)Object.assign(c,data);return data;}
 function secao(t,corpo,extra){return '<section class="sec"><div class="sec-h"><h2>'+t+'</h2>'+(extra||'')+'</div>'+corpo+'</section>';}
 const cliRota=()=>S.rota&&S.rota.tipo==='c'?S.rota.id:null;
@@ -2640,15 +2703,15 @@ async function viewCliente(manter){C.view=viewCliente;const id=S.rota.id;const a
   const s=cSaude(c);const pe=cPodeEditar(c);const desde=c.inicio?'desde '+MESES_C[dObj(c.inicio).getMonth()]+' de '+dObj(c.inicio).getFullYear():'';
   const p=planoPct(c);const tkA=tkDe(c.id).filter(t=>tkAberta(t)&&!t.rascunho);const atr=s.atL+s.atC;const nVis=visDe(c.id).length;const irA=e=>'data-x="ir" data-r="c" data-id="'+c.id+'" data-e="'+e+'"';
   const stat=(l,v,sub,cls,x)=>'<a class="cst '+(cls||'')+'" '+(x||'')+'><span>'+l+'</span><b>'+v+'</b><i>'+sub+'</i></a>';
-  const TAB_IC={geral:IC.painel,visitas:IC.visita,acoes:IC.tarefa,arquivos:IC.folder,plano:IC.fase,portal:IC.portal,cadastro:IC.gear};const TAB_N={visitas:nVis,acoes:tkA.length};
-  const head='<div class="chero"><div class="cli-h">'+cliIcone(c,'xl')+'<div class="cli-hm"><h1>'+esc(c.nome)+'</h1><div class="cli-meta"><span class="tag st '+ST_CLI[c.status][1]+'"><i></i>'+ST_CLI[c.status][0]+'</span>'+saudePill(s)+'<span>'+esc([c.segmento,c.cidade,desde].filter(Boolean).join(' · '))+'</span></div></div>'+
+  const TAB_IC={geral:IC.painel,visitas:IC.visita,acoes:IC.tarefa,arquivos:IC.folder,plano:IC.fase,resultados:IC.status,portal:IC.portal,cadastro:IC.gear};const TAB_N={visitas:nVis,acoes:tkA.length};
+  const head='<div class="chero"><div class="cli-h">'+cliIcone(c,'xl')+'<div class="cli-hm"><h1>'+esc(c.nome)+'</h1><div class="cli-meta"><span class="tag st '+ST_CLI[c.status][1]+'"><i></i>'+ST_CLI[c.status][0]+'</span>'+saudePill(s)+'<span>'+esc([c.segmento,c.cidade,desde,cliVig(c)].filter(Boolean).join(' · '))+'</span></div></div>'+
     '<div class="cx-acts">'+avEquipe(c.id,4)+(pe?'<button class="btn btn-primary" data-x="vis-nova" data-id="'+c.id+'">'+IC.plus+'Visita</button>':'')+'<button class="ic-btn" data-x="cli-menu" data-id="'+c.id+'" title="Mais">'+IC.dots+'</button></div></div>'+
     '<div class="csts">'+stat('Última visita',s.ult?fmtHa(s.ult.data):'Nenhuma',s.ult?fmtDia(s.ult.data):'ainda não registrada','',irA('visitas'))+
       stat('Próxima visita',s.prox?fmtQuando(s.prox.data):'Sem data',s.prox?esc(s.prox.titulo||'agendada'):'agendar agora',s.prox?'':'at',s.prox?'data-x="ir" data-r="v" data-id="'+s.prox.id+'"':(pe?'data-x="vis-nova" data-id="'+c.id+'"':''))+
       stat('Ações abertas',tkA.length,atr?atr+' em atraso':s.abL+' com a Lidera · '+s.abC+' com o cliente',atr?'cr':'',irA('acoes'))+
       '<a class="cst cst-pl" '+irA('plano')+'><span>Plano de trabalho</span>'+(p.tot?'<span class="cst-an">'+anel(p.pct,44)+'<i>'+p.fe+' de '+p.tot+' entregas</i></span>':'<b>Sem plano</b><i>montar o plano</i>')+'</a></div>'+
     '<div class="tabs">'+ABAS_CLI.map(a=>'<button class="'+(a[0]===aba?'on':'')+'" data-x="ir" data-r="c" data-id="'+c.id+'" data-e="'+a[0]+'">'+(TAB_IC[a[0]]||'')+'<span>'+a[1]+'</span>'+(TAB_N[a[0]]?'<i>'+TAB_N[a[0]]+'</i>':'')+'</button>').join('')+'</div></div>';
-  const corpo=aba==='geral'?cliGeral(c,s,pe):aba==='visitas'?cliVisitas(c,pe):aba==='acoes'?cliAcoes(c,pe):aba==='plano'?cliPlano(c,pe):aba==='cadastro'?cliCadastro(c,pe):'<div id="cli_async"><div class="carregando"><span class="spin"></span></div></div>';
+  const corpo=aba==='geral'?cliGeral(c,s,pe):aba==='visitas'?cliVisitas(c,pe):aba==='acoes'?cliAcoes(c,pe):aba==='plano'?cliPlano(c,pe):aba==='resultados'?cliResultados(c,pe):aba==='cadastro'?cliCadastro(c,pe):'<div id="cli_async"><div class="carregando"><span class="spin"></span></div></div>';
   cTela(cr0.concat([{t:c.nome}]),c.nome,head+'<div id="cli_body" class="aba-'+aba+'">'+corpo+'</div>',{manter});
   if(aba==='geral'){cliTimeline(c.id);cliPassosExtra(c,pe);}else if(aba==='portal')cliPortal(c,pe);else if(aba==='arquivos')cliArquivos(c,pe);}
 AX['cli-menu']=(id,el)=>{const c=cCli(id);if(!c)return;const it=[{t:'Ver como o cliente vê',ico:IC.eye,f:()=>portalPrevia(id)},{t:'Abrir a pasta no Google Drive',ico:IC.folder,f:async()=>{try{const j=await fn('/cliente/pasta',{cliente_id:id,caminho:''});window.open(j.link,'_blank');}catch(e){toast(e.message,{erro:true});}}}];
@@ -2660,11 +2723,11 @@ function cliGeral(c,s,pe){const tk=tkDe(c.id);const abL=tk.filter(t=>t.lado==='l
   const pl=c.plano||[];const tot=pl.reduce((n,f)=>n+(f.entregas||[]).length,0),fe=pl.reduce((n,f)=>n+(f.entregas||[]).filter(e=>e.status==='feito').length,0);const fase=pl.find(f=>(f.entregas||[]).some(e=>e.status!=='feito'));
   const sent=[[1,'Vai bem','ok'],[2,'Pede atenção','at'],[3,'Em risco','cr']];const mais='<a class="sec-l" data-x="ir" data-r="c" data-id="'+c.id+'" data-e="acoes">ver todas</a>';
   const lista=(l,lado)=>(l.length?'<div class="tks">'+l.slice(0,6).map(t=>tkLinha(t,{lado:false})).join('')+'</div>'+(l.length>6?'<div class="mais soft">e mais '+(l.length-6)+'</div>':''):'<div class="vz">Nada em aberto.</div>')+(pe?tkRapida(c.id,lado):'');
-  return cliPassos(c,pe)+(c.objetivo?'<div class="cli-obj"><span>Objetivo do trabalho</span><p>'+esc(c.objetivo)+'</p></div>':'')+
+  return (c.status==='prospecto'?cliFunil(c,pe):cliPassos(c,pe))+(c.objetivo?'<div class="cli-obj"><span>Objetivo do trabalho</span><p>'+esc(c.objetivo)+'</p></div>':'')+
     (s.nivel>=0?'<div class="sinais">'+s.sinais.map(x=>'<span class="sinal n'+x.n+'"><i></i>'+esc(x.t)+'</span>').join('')+'</div>':'')+
     '<div class="g2"><div>'+secao('Com a Lidera <span class="sec-n">'+abL.length+'</span>',lista(abL,'lidera'),mais)+secao('Com o cliente <span class="sec-n">'+abC.length+'</span>',lista(abC,'cliente'),mais)+'</div><div>'+
     secao('Visitas','<div class="viss">'+(s.prox?visLinha(s.prox):'<div class="vz">Nenhuma visita marcada.'+(pe?' <a class="lk" data-x="vis-nova" data-id="'+c.id+'">Agendar</a>':'')+'</div>')+(s.ult?visLinha(s.ult):'')+'</div>','<a class="sec-l" data-x="ir" data-r="c" data-id="'+c.id+'" data-e="visitas">ver todas</a>')+
-    secao('Como você sente este cliente','<div class="sent">'+sent.map(x=>'<button class="'+x[2]+(c.sentimento===x[0]?' on':'')+'" data-x="cli-sent" data-id="'+x[0]+'"'+(pe?'':' disabled')+'><i></i>'+x[1]+'</button>').join('')+'</div><div class="small soft" style="margin-top:6px">A leitura de quem está no dia a dia entra na saúde do cliente. O cliente não vê.</div>')+
+    cliResCard(c)+secao('Como você sente este cliente','<div class="sent">'+sent.map(x=>'<button class="'+x[2]+(c.sentimento===x[0]?' on':'')+'" data-x="cli-sent" data-id="'+x[0]+'"'+(pe?'':' disabled')+'><i></i>'+x[1]+'</button>').join('')+'</div><div class="small soft" style="margin-top:6px">A leitura de quem está no dia a dia entra na saúde do cliente. O cliente não vê.</div>')+
     (tot?secao('Plano de trabalho','<div class="prog"><div style="width:'+Math.round(fe/tot*100)+'%"></div></div><div class="prog-t"><b>'+fe+' de '+tot+'</b> entregas concluídas'+(fase?'<br>Fase atual: '+esc(fase.nome)+(fase.periodo?' · '+esc(fase.periodo):''):'<br>Plano concluído')+'</div>','<a class="sec-l" data-x="ir" data-r="c" data-id="'+c.id+'" data-e="plano">abrir</a>'):'')+
     (c.pagina_id?secao('Páginas e documentos',cliPagLk(c)+'<div class="small soft" style="margin-top:4px">Atas, perfis e materiais deste cliente que já estavam no Hub.</div>'):'')+
     secao('Linha do tempo','<div class="atvs" id="cli_tl"><div class="vz">Carregando…</div></div>')+'</div></div>';}
@@ -2863,7 +2926,7 @@ function visAba(){const el=$('#vis_body');if(!el)return;const v=V.v,c=V.c,pe=cPo
 function visNotas(v,c,pe){const d=pe?'':' disabled';const pend=C.tarefas.filter(t=>t.cliente_id===c.id&&!t.rascunho&&tkAberta(t)&&t.visita_id!==v.id).sort(tkOrdem);const eq=cEquipe(c.id).map(e=>e.user_id);const mem=S.membros.filter(m=>eq.includes(m.user_id)||(v.consultores||[]).includes(m.user_id)||m.user_id===S.me.id);
   const campo=(l,h)=>'<div class="field"><label>'+l+'</label>'+h+'</div>';const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   return '<div class="vis-g"><div class="vis-main">'+
-    (v.status==='agendada'?'<div class="nota-box">'+(v.data>=hoje()?'Esta visita está marcada. O cliente vê a data e a pauta no portal.':'A data desta visita já passou e ela segue como agendada.')+'</div>'+campo('Pauta (o cliente vê)','<textarea class="input" rows="3" data-vf="pauta" placeholder="O que vamos tratar neste encontro"'+d+'>'+esc(v.pauta||'')+'</textarea>'):'')+
+    (v.status==='agendada'?'<div class="nota-box">'+(v.data>=hoje()?'Esta visita está marcada. O cliente vê a data e a pauta no portal.':'A data desta visita já passou e ela segue como agendada.')+'</div>'+visPrep(v,c,pe)+campo('Pauta (o cliente vê)','<textarea class="input" rows="'+Math.max(3,String(v.pauta||'').split('\n').length+1)+'" data-vf="pauta" placeholder="O que vamos tratar neste encontro"'+d+'>'+esc(v.pauta||'')+'</textarea>'):'')+
     '<div class="vn-h"><h2>Resumo da visita</h2><span class="salvo-i" id="vis_salvo"></span><span class="grow"></span>'+(SR&&pe?'<button class="btn btn-sm btn-soft" data-x="vis-ditar" id="vis_mic">'+IC.mic+'<span>Ditar</span></button>':'')+'</div>'+
     '<textarea class="vis-notas" id="vis_notas" placeholder="Escreva com as suas palavras o que aconteceu: o que foi tratado, o que você observou, o que ficou combinado e com quem. Pode ser em tópicos, do jeito que sair.&#10;&#10;Quanto mais nomes, datas e combinados você colocar, mais fiel fica o relatório."'+d+'>'+esc(v.notas||'')+'</textarea>'+
     (pe?'<div class="vis-cta"><button class="btn btn-primary lg" data-x="vis-gerar">'+IC.ia+(V.rel?'Gerar o relatório de novo':'Gerar o relatório')+'</button><span class="small soft">O Hub organiza o resumo no relatório padrão da Lidera e separa as ações de cada lado. Nada vai para o cliente antes de você revisar e publicar.</span></div>':'')+
@@ -3006,6 +3069,7 @@ function ptInicio(){const d=P.d,c=d.cliente;const g=d.eu.nivel==='gestor';const 
     ptSec('O que depende de você',minhas.length?'<div class="ptks">'+minhas.slice(0,6).map(ptLinha).join('')+'</div>':'<div class="pt-ok">'+IC.check+'Nenhuma ação em aberto.</div>',minhas.length>6?todas:'')+
     (prox?ptSec('Próximo encontro','<div class="pt-prox"><span class="vis-d"><b>'+dObj(prox.data).getDate()+'</b><i>'+MESES_C[dObj(prox.data).getMonth()]+'</i></span><div><b>'+DIAS_L[dObj(prox.data).getDay()]+(prox.hora?', às '+String(prox.hora).slice(0,5):'')+'</b><span>'+esc(prox.titulo||TIPO_VIS[prox.tipo]||'Visita')+(prox.local?' · '+esc(prox.local):'')+'</span>'+(prox.pauta?'<p>'+esc(prox.pauta)+'</p>':'')+'</div></div>'):'')+
     (rel?ptSec('Último relatório',ptRelCard(rel),(d.relatorios||[]).length>1?'<a class="pt-lk" data-x="p-aba" data-id="relatorios">ver todos</a>':''):'')+
+    ptIndic(c)+
     (lid.length?ptSec('O que está com a Lidera','<div class="ptks">'+lid.slice(0,4).map(ptLinha).join('')+'</div>',lid.length>4?todas:''):'')+
     (tot?ptSec('Plano de trabalho','<div class="prog"><div style="width:'+Math.round(fe/tot*100)+'%"></div></div><div class="prog-t"><b>'+fe+' de '+tot+'</b> entregas concluídas'+(fase?' · fase atual: '+esc(fase.nome):'')+'</div><div class="pt-fases">'+pl.map((f,i)=>{const es=f.entregas||[];const n=es.filter(e=>e.status==='feito').length;return '<details class="pt-fase"'+(f===fase?' open':'')+'><summary><span class="fase-n'+(es.length&&n===es.length?' ok':'')+'">'+(es.length&&n===es.length?IC.check:(i+1))+'</span><b>'+esc(f.nome)+'</b><i>'+esc(f.periodo||'')+'</i><span class="fase-c">'+n+'/'+es.length+'</span></summary>'+(f.objetivo?'<p>'+esc(f.objetivo)+'</p>':'')+'<ul>'+es.map(e=>'<li class="'+e.status+'"><i>'+(e.status==='feito'?IC.check:'')+'</i>'+esc(e.texto)+(e.status==='andamento'?'<span class="and">em andamento</span>':'')+'</li>').join('')+'</ul></details>';}).join('')+'</div>'):'')+
     (c.objetivo?ptSec('O nosso objetivo','<p class="pt-obj">'+esc(c.objetivo)+'</p>'):'')+
@@ -3084,10 +3148,11 @@ function topCons(){const el=$('#top_actions');if(!el||S.portal||!S.me)return;con
 AX['novo-menu']=(id,el)=>{const it=[{t:'Visita',ico:IC.visita,f:()=>visitaNova(cliRota()||undefined)}];if(podeGerir())it.push({t:'Cliente',ico:IC.clientes,f:()=>clienteNovo()});menu(el,it,{alinhar:'dir'});};
 
 // ---- primeiros passos de um cliente ----
-function cliPassos(c,pe){if(!pe||CF['passosOff_'+c.id])return '';const x=(C.extra||(C.extra={}))[c.id];if(!x)return '<div id="cli_passos"></div>';
+function cliPassos(c,pe){if(!pe||c.status==='prospecto'||CF['passosOff_'+c.id])return '';const x=(C.extra||(C.extra={}))[c.id];if(!x)return '<div id="cli_passos"></div>';
   const P=[['Equipe da Lidera','Quem é o responsável e quem acompanha.',cEquipe(c.id).length>0,'cadastro'],
     ['Contatos no cliente','As pessoas com quem a consultoria fala.',(c.contatos||[]).some(p=>p.nome),'cadastro'],
     ['Objetivo do trabalho','O que o cliente quer conquistar.',!!(c.objetivo||'').trim(),'cadastro'],
+    ['Vigência do contrato','Início e fim previsto, para o Hub avisar da renovação.',!!(c.inicio&&c.fim),'cadastro'],
     ['Plano de trabalho','Fases e entregas do projeto.',(c.plano||[]).length>0,'plano'],
     ['Primeira visita','Agende ou registre o primeiro encontro.',visDe(c.id).length>0,'visitas'],
     ['Contrato e materiais','Guarde tudo na pasta do cliente.',x.arq>0||!!c.pagina_id,'arquivos'],
@@ -3096,7 +3161,7 @@ function cliPassos(c,pe){if(!pe||CF['passosOff_'+c.id])return '';const x=(C.extr
   return '<section class="passos" id="cli_passos"><div class="passos-h">'+anel(feitos.length/P.length*100,48,feitos.length+'/'+P.length)+'<div class="grow"><h2>'+(pend.length===1?'Falta 1 passo para completar o cadastro':'Faltam '+pend.length+' passos para completar o cadastro')+'</h2><p>Com tudo preenchido, o acompanhamento e o portal do cliente funcionam por inteiro.</p></div><button class="ic-btn" data-x="passos-off" data-id="'+c.id+'" title="Ocultar">'+IC.x+'</button></div>'+
     '<div class="passos-g">'+pend.map(p=>'<a class="passo" data-x="ir" data-r="c" data-id="'+c.id+'" data-e="'+p[3]+'"><span class="passo-c"></span><span class="passo-t"><b>'+p[0]+'</b><i>'+p[1]+'</i></span></a>').join('')+'</div>'+
     (feitos.length?'<div class="passos-ok">'+feitos.map(p=>'<span>'+IC.check+p[0]+'</span>').join('')+'</div>':'')+'</section>';}
-async function cliPassosExtra(c,pe){if(!pe||CF['passosOff_'+c.id])return;C.extra=C.extra||{};
+async function cliPassosExtra(c,pe){if(!pe||c.status==='prospecto'||CF['passosOff_'+c.id])return;C.extra=C.extra||{};
   const [a,b]=await Promise.all([sb.from('hub_arquivos').select('id',{count:'exact',head:true}).eq('cliente_id',c.id),sb.from('hub_cliente_acessos').select('id',{count:'exact',head:true}).eq('cliente_id',c.id)]);
   C.extra[c.id]={arq:a.count||0,ac:b.count||0};const el=$('#cli_passos');if(el&&cliRota()===c.id)el.outerHTML=cliPassos(c,pe);}
 AX['passos-off']=id=>{cfSet('passosOff_'+id,1);const el=$('#cli_passos');if(el)el.remove();};
@@ -3115,6 +3180,139 @@ function cadEmpresa(c,d){const dd=c.dados||{};const f=(k,l,ph,cls)=>'<div class=
   return f('razao','Razão social','')+'<div class="f2">'+f('cnpj','CNPJ','00.000.000/0000-00')+f('colaboradores','Nº de colaboradores','')+'</div>'+f('endereco','Endereço','')+'<div class="f2">'+f('site','Site','')+f('instagram','Instagram','@')+'</div>';}
 document.addEventListener('change',async e=>{const el=e.target;const cid=cliRota();if(!cid||!el.dataset||!el.dataset.cd)return;const c=cCli(cid);if(!c)return;
   const dd=Object.assign({},c.dados||{});const v=el.value.trim();if(v)dd[el.dataset.cd]=v;else delete dd[el.dataset.cd];if(await cliSalvar(cid,{dados:dd}))flashSalvo(el);});
+
+
+// ===================== Resultados (indicadores), preparação da visita, renovação, prospectos e entrega do mês =====================
+
+// ---------- indicadores de resultado por cliente (ficam em hub_clientes.dados.indicadores) ----------
+const IND_SUG=[['Rotatividade (turnover)','pct','menor'],['Absenteísmo','pct','menor'],['Clima da equipe (nota)','nota','maior'],['eNPS','num','maior'],['Horas de treinamento por pessoa','h','maior'],['Líderes com plano de desenvolvimento','pct','maior'],['Tempo para fechar uma vaga','dias','menor'],['Avaliação da liderança (nota)','nota','maior']];
+const IND_UN=[['pct','Percentual (%)'],['num','Número'],['nota','Nota'],['dias','Dias'],['h','Horas'],['rs','Reais (R$)']];
+const mesAtual=()=>hoje().slice(0,7);
+const mesTxt=m=>{const p=String(m).split('-');return MESES_C[+p[1]-1]+'/'+p[0].slice(2);};
+const indNum=v=>(Math.round(v*100)/100).toLocaleString('pt-BR',{maximumFractionDigits:2});
+function indFmt(v,un){if(v==null||v===''||isNaN(v))return '·';const n=indNum(+v);return un==='pct'?n+'%':un==='rs'?'R$ '+n:un==='dias'?n+(+v===1?' dia':' dias'):un==='h'?n+' h':n;}
+const indDe=c=>Array.isArray((c.dados||{}).indicadores)?c.dados.indicadores:[];
+const indPts=i=>Object.keys(i.pts||{}).filter(m=>i.pts[m]!=null&&i.pts[m]!=='').sort().map(m=>({m,v:+i.pts[m]}));
+function indRes(i){const p=indPts(i);if(!p.length)return {p,n:0,meta:i.meta==null||i.meta===''?null:+i.meta};const a=p[p.length-1],b=p[0];const delta=p.length>1?a.v-b.v:null;
+  const bom=delta==null||delta===0?null:(i.melhor==='menor'?delta<0:delta>0);const meta=i.meta==null||i.meta===''?null:+i.meta;
+  return {p,n:p.length,a,b,delta,bom,meta,naMeta:meta==null?null:(i.melhor==='menor'?a.v<=meta:a.v>=meta)};}
+function indDelta(i,r,curto){if(!r.n||r.delta==null)return '';const ab=Math.abs(r.delta);const t=i.un==='pct'?indNum(ab)+' p.p.':indFmt(ab,i.un);
+  return '<span class="ind-d '+(r.bom===true?'ok':r.bom===false?'cr':'')+'">'+(r.delta>0?'▲':r.delta<0?'▼':'=')+' '+t+(curto?'':' desde '+mesTxt(r.b.m))+'</span>';}
+function indSpark(i,r){const W=260,H=64,pad=8;const p=r.p.slice(-12);
+  if(p.length<2)return '<div class="ind-s1">'+(p.length?'Lance o próximo mês para ver a evolução.':'Nenhum lançamento ainda.')+'</div>';
+  const vs=p.map(x=>x.v).concat(r.meta!=null?[r.meta]:[]);let mn=Math.min.apply(null,vs),mx=Math.max.apply(null,vs);if(mx===mn){mx+=1;mn-=1;}
+  const X=k=>pad+k*(W-2*pad)/(p.length-1),Y=v=>H-pad-(v-mn)*(H-2*pad)/(mx-mn);const pts=p.map((x,k)=>X(k).toFixed(1)+','+Y(x.v).toFixed(1));
+  const ok=x=>r.meta==null?null:(i.melhor==='menor'?x.v<=r.meta:x.v>=r.meta);
+  return '<svg class="ind-sp" viewBox="0 0 '+W+' '+H+'"><polygon class="sp-a" points="'+X(0).toFixed(1)+','+(H-2)+' '+pts.join(' ')+' '+X(p.length-1).toFixed(1)+','+(H-2)+'"/>'+
+    (r.meta!=null?'<line class="sp-m" x1="'+pad+'" x2="'+(W-pad)+'" y1="'+Y(r.meta).toFixed(1)+'" y2="'+Y(r.meta).toFixed(1)+'"/>':'')+
+    '<polyline class="sp-l" points="'+pts.join(' ')+'"/>'+p.map((x,k)=>'<circle class="sp-d'+(ok(x)===true?' ok':ok(x)===false?' cr':'')+'" cx="'+X(k).toFixed(1)+'" cy="'+Y(x.v).toFixed(1)+'" r="'+(k===p.length-1?3.8:2.6)+'"><title>'+mesTxt(x.m)+': '+indFmt(x.v,i.un)+'</title></circle>').join('')+'</svg>';}
+function indCard(i,click){const r=indRes(i);const tag=click?'a':'div';
+  return '<'+tag+' class="ind"'+(click?' data-x="ind-abrir" data-id="'+esc(i.id)+'"':'')+'><div class="ind-h"><b>'+esc(i.nome)+'</b>'+(click&&i.portal?'<span class="ind-p" title="O cliente vê no portal">'+IC.eye+'</span>':'')+'</div>'+
+    '<div class="ind-v"><b>'+(r.n?indFmt(r.a.v,i.un):'·')+'</b>'+indDelta(i,r)+'</div>'+indSpark(i,r)+
+    '<div class="ind-f"><span>'+(r.meta!=null?'Meta: '+indFmt(r.meta,i.un)+(r.naMeta?' · atingida':''):(i.melhor==='menor'?'Quanto menor, melhor':'Quanto maior, melhor'))+'</span><span>'+(r.n?mesTxt(r.a.m):'')+'</span></div></'+tag+'>';}
+function cliResultados(c,pe){const l=indDe(c);
+  if(!l.length)return '<section class="sec">'+vazioUI(IC.status,'Mostre o resultado do trabalho','Acompanhe mês a mês os números que a consultoria quer mover, como rotatividade, absenteísmo e clima. É o que prova o valor do trabalho na hora de renovar.',pe?'<button class="btn btn-primary" data-x="ind-novo">'+IC.plus+'Adicionar indicador</button>':'')+'</section>';
+  const mel=l.filter(i=>indRes(i).bom===true).length,nm=l.filter(i=>indRes(i).naMeta===true).length;
+  return '<div class="res-top"><div class="grow"><h2>Resultados do trabalho</h2><p>'+l.length+(l.length===1?' indicador acompanhado':' indicadores acompanhados')+(mel?' · '+mel+(mel===1?' melhorou':' melhoraram')+' desde o primeiro lançamento':'')+(nm?' · '+nm+(nm===1?' na meta':' na meta'):'')+'</p></div>'+(pe?'<button class="btn btn-primary" data-x="ind-novo">'+IC.plus+'Indicador</button>':'')+'</div>'+
+    '<div class="inds">'+l.map(i=>indCard(i,true)).join('')+'</div><div class="small soft" style="margin-top:12px">Clique em um indicador para lançar o mês ou ajustar a meta. O cliente só vê os que você marcar para o portal.</div>';}
+function cliResCard(c){const l=indDe(c);if(!l.length)return '';const ir='data-x="ir" data-r="c" data-id="'+c.id+'" data-e="resultados"';
+  return secao('Resultados','<div class="res-l">'+l.slice(0,4).map(i=>{const r=indRes(i);return '<a class="res-i" '+ir+'><span>'+esc(i.nome)+'</span><b>'+(r.n?indFmt(r.a.v,i.un):'·')+'</b>'+indDelta(i,r,true)+'</a>';}).join('')+'</div>','<a class="sec-l" '+ir+'>abrir</a>');}
+function ptIndic(c){const l=(c.indicadores||[]).filter(i=>i&&i.nome);if(!l.length)return '';return ptSec('Resultados do trabalho','<div class="inds pt">'+l.map(i=>indCard(i,false)).join('')+'</div>');}
+const indSalvar=(cid,lista)=>{const c=cCli(cid);return cliSalvar(cid,{dados:Object.assign({},c.dados||{},{indicadores:lista})});};
+AX['ind-novo']=(id,el)=>{const c=cCli(cliRota());if(!c)return;const tem=indDe(c).map(i=>i.nome);
+  menu(el,[{lbl:'Mais usados em gestão de pessoas'}].concat(IND_SUG.filter(s=>!tem.includes(s[0])).map(s=>({t:s[0],f:()=>indModal(null,{nome:s[0],un:s[1],melhor:s[2]})})),['-',{t:'Outro indicador',ico:IC.plus,f:()=>indModal(null,{})}]),{alinhar:'dir'});};
+AX['ind-abrir']=id=>indModal(id);
+function indModal(iid,pre){const cid=cliRota();const c=cCli(cid);if(!c)return;const pe=cPodeEditar(c);
+  const i=iid?indDe(c).find(x=>x.id===iid):Object.assign({id:uid(),nome:'',un:'pct',melhor:'menor',meta:null,portal:false,pts:{}},pre||{});if(!i)return;
+  const d=pe?'':' disabled';const pts=indPts(i).reverse();if(pe&&!pts.some(p=>p.m===mesAtual()))pts.unshift({m:mesAtual(),v:''});
+  const anoH=new Date().getFullYear();const anos=[];for(let a=anoH+1;a>=anoH-6;a--)anos.push(a);
+  const linha=p=>{const pa=p.m.split('-');return '<div class="ind-pt"><select class="input sm ip-m"'+d+'>'+MESES_C.map((m,k)=>'<option value="'+String(k+1).padStart(2,'0')+'"'+(+pa[1]===k+1?' selected':'')+'>'+m+'</option>').join('')+'</select><select class="input sm ip-a"'+d+'>'+anos.map(a=>'<option'+(+pa[0]===a?' selected':'')+'>'+a+'</option>').join('')+'</select><input class="input sm ip-v" type="number" step="any" inputmode="decimal" placeholder="valor" value="'+(p.v===''?'':p.v)+'"'+d+'>'+(pe?'<button class="ic-btn" data-ipx title="Remover">'+IC.x+'</button>':'')+'</div>';};
+  const bg=modal('<div class="modal-h">'+(iid?'Indicador':'Novo indicador')+'</div><div class="modal-b">'+
+    '<div class="field"><label>Nome</label><input class="input" id="in_nome" value="'+esc(i.nome)+'" placeholder="Ex.: Rotatividade"'+d+'></div>'+
+    '<div class="f2"><div class="field"><label>Unidade</label><select class="input" id="in_un"'+d+'>'+IND_UN.map(u=>'<option value="'+u[0]+'"'+(i.un===u[0]?' selected':'')+'>'+u[1]+'</option>').join('')+'</select></div>'+
+      '<div class="field"><label>O que é bom</label><select class="input" id="in_mel"'+d+'><option value="menor"'+(i.melhor==='menor'?' selected':'')+'>Quanto menor, melhor</option><option value="maior"'+(i.melhor!=='menor'?' selected':'')+'>Quanto maior, melhor</option></select></div></div>'+
+    '<div class="f2"><div class="field"><label>Meta (opcional)</label><input class="input" id="in_meta" type="number" step="any" inputmode="decimal" value="'+(i.meta==null?'':i.meta)+'"'+d+'></div><div class="field"><label>Portal</label><label class="chk" style="height:36px"><input type="checkbox" id="in_portal"'+(i.portal?' checked':'')+d+'> O cliente vê este indicador</label></div></div>'+
+    '<div class="field"><label>Lançamentos por mês</label><div id="in_pts">'+pts.map(linha).join('')+'</div>'+(pe?'<button class="btn btn-sm btn-soft" id="in_add" style="margin-top:6px">'+IC.plus+'Outro mês</button>':'')+'</div>'+
+    '</div><div class="modal-f">'+(iid&&pe?'<button class="btn btn-ghost" id="in_del" style="color:var(--red);margin-right:auto">Excluir</button>':'')+'<button class="btn btn-ghost" onclick="fecharModal()">'+(pe?'Cancelar':'Fechar')+'</button>'+(pe?'<button class="btn btn-primary" id="in_ok">Salvar</button>':'')+'</div>');
+  if(!pe)return;
+  bg.addEventListener('click',e=>{const b=e.target.closest('[data-ipx]');if(b)b.parentElement.remove();});
+  $('#in_add',bg).onclick=()=>{const rs=$$('.ind-pt',bg);let m=mesAtual();if(rs.length){const u=rs[rs.length-1];const dt=new Date(+u.querySelector('.ip-a').value,+u.querySelector('.ip-m').value-2,1);m=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0');}
+    $('#in_pts',bg).insertAdjacentHTML('beforeend',linha({m,v:''}));const n=$$('.ind-pt .ip-v',bg).pop();if(n)n.focus();};
+  const del=$('#in_del',bg);if(del)del.onclick=async()=>{if(!await confirmar('Excluir este indicador?','Os lançamentos de "'+i.nome+'" serão apagados.'))return;if(await indSalvar(cid,indDe(cCli(cid)).filter(x=>x.id!==i.id))){fecharModal(bg);viewCliente(true);}};
+  $('#in_ok',bg).onclick=async()=>{const nome=$('#in_nome',bg).value.trim();if(!nome)return toast('Dê um nome ao indicador.',{erro:true});const ps={};
+    $$('.ind-pt',bg).forEach(r=>{const v=r.querySelector('.ip-v').value;if(v==='')return;ps[r.querySelector('.ip-a').value+'-'+r.querySelector('.ip-m').value]=+v;});
+    const mv=$('#in_meta',bg).value;const novo={id:i.id,nome,un:$('#in_un',bg).value,melhor:$('#in_mel',bg).value,meta:mv===''?null:+mv,portal:$('#in_portal',bg).checked,pts:ps};
+    const lista=indDe(cCli(cid)).slice();const k=lista.findIndex(x=>x.id===i.id);if(k>=0)lista[k]=novo;else lista.push(novo);
+    const b=$('#in_ok',bg);b.disabled=true;if(await indSalvar(cid,lista)){fecharModal(bg);toast('Indicador salvo');viewCliente(true);}else b.disabled=false;};
+  const f=$('#in_nome',bg);if(f&&!i.nome)f.focus();else{const v=$('.ip-v',bg);if(v&&v.value==='')v.focus();}}
+
+// ---------- preparação da visita: o que ter em mãos antes de chegar ao cliente ----------
+function prepDados(v,c){const tk=C.tarefas.filter(t=>t.cliente_id===c.id&&!t.rascunho);
+  const ult=visDe(c.id).filter(x=>x.id!==v.id&&x.status==='realizada'&&x.data<=v.data).sort((a,b)=>b.data.localeCompare(a.data))[0]||null;
+  const ab=l=>tk.filter(t=>t.lado===l&&tkAberta(t)).length,at=l=>tk.filter(t=>t.lado===l&&tkAtrasada(t)).length;
+  const fe=ult?tk.filter(t=>t.status==='concluida'&&t.concluida_em&&String(t.concluida_em).slice(0,10)>=ult.data):[];
+  const fase=(c.plano||[]).find(f=>(f.entregas||[]).some(e=>e.status!=='feito'))||null;const ents=fase?(fase.entregas||[]).filter(e=>e.status!=='feito'):[];
+  return {ult,abC:ab('cliente'),abL:ab('lidera'),atC:at('cliente'),atL:at('lidera'),fe,fase,ents,inds:indDe(c).map(i=>({i,r:indRes(i)})).filter(x=>x.r.n)};}
+function visPrep(v,c,pe){const p=prepDados(v,c);const pl=(n,s,pp)=>n+' '+(n===1?s:pp);
+  const bx=(l,b,s,cls)=>'<div class="prep-c'+(cls?' '+cls:'')+'"><span>'+l+'</span><b>'+b+'</b><i>'+s+'</i></div>';
+  const feC=p.fe.filter(t=>t.lado==='cliente').length;
+  return '<section class="prep"><div class="prep-h"><span class="prep-i">'+IC.tarefa+'</span><div class="grow"><b>Preparação do encontro</b><i>Para chegar ao cliente com tudo em mãos.</i></div>'+(pe?'<button class="btn btn-sm btn-soft" data-x="vis-pauta">'+IC.ia+'Sugerir pauta</button>':'')+'</div>'+
+    '<div class="prep-g">'+bx('Último encontro',p.ult?fmtHa(p.ult.data):'Nenhum',p.ult?'<a class="lk" data-x="ir" data-r="v" data-id="'+p.ult.id+'">'+esc(p.ult.titulo||TIPO_VIS[p.ult.tipo]||'abrir')+'</a>':'este será o primeiro')+
+      bx('Com o cliente',pl(p.abC,'ação aberta','ações abertas'),p.atC?p.atC+' em atraso':'nenhuma em atraso',p.atC?'cr':'')+
+      bx('Com a Lidera',pl(p.abL,'ação aberta','ações abertas'),p.atL?p.atL+' em atraso':'nenhuma em atraso',p.atL?'cr':'')+
+      bx(p.ult?'Concluídas desde então':'Concluídas',p.fe.length,p.fe.length?feC+' pelo cliente · '+(p.fe.length-feC)+' pela Lidera':'nada concluído ainda')+'</div>'+
+    (p.fase?'<div class="prep-l"><b>Fase atual do plano: '+esc(p.fase.nome)+'</b><ul>'+p.ents.slice(0,4).map(e=>'<li>'+esc(e.texto||'')+(e.status==='andamento'?' <span class="and">em andamento</span>':'')+'</li>').join('')+(p.ents.length>4?'<li class="soft">e mais '+(p.ents.length-4)+'</li>':'')+'</ul></div>':'')+
+    (p.inds.length?'<div class="prep-l"><b>Resultados acompanhados</b><div class="prep-ch">'+p.inds.map(x=>'<span>'+esc(x.i.nome)+' <b>'+indFmt(x.r.a.v,x.i.un)+'</b>'+indDelta(x.i,x.r,true)+'</span>').join('')+'</div></div>':'')+'</section>';}
+AX['vis-pauta']=async()=>{const v=V.v,c=V.c;if(!v||!c||!cPodeEditar(c))return;const p=prepDados(v,c);const L=[];
+  L.push(p.ult?'Como foi o período desde o último encontro':'Apresentações e alinhamento de expectativas');
+  if(p.abC+p.abL)L.push('Repasse das ações combinadas ('+p.abC+' com vocês, '+p.abL+' com a Lidera)'+(p.atC+p.atL?', com atenção às que passaram do prazo':''));
+  if(p.fase)L.push(p.fase.nome+(p.ents.length?': '+p.ents.slice(0,2).map(e=>e.texto).filter(Boolean).join('; '):''));
+  const ip=p.inds.filter(x=>x.i.portal);if(ip.length)L.push('Leitura dos resultados: '+ip.map(x=>x.i.nome).join(', '));
+  L.push('Próximos passos e data do próximo encontro');const txt=L.map((t,k)=>(k+1)+'. '+t).join('\n');
+  if((v.pauta||'').trim()&&!await confirmar('Trocar a pauta?','A pauta que está escrita será substituída pela sugestão.'))return;
+  if(await visSalvar({pauta:txt})){visAba();toast('Pauta sugerida. Ajuste como quiser: o cliente vê no portal.');}};
+
+// ---------- contrato: vigência no cabeçalho e aviso de renovação ----------
+function cliVig(c){if(!c.fim)return '';const d=dObj(c.fim);return 'contrato até '+MESES_C[d.getMonth()]+' de '+d.getFullYear();}
+
+// ---------- prospectos: etapa e próximo passo (ficam em hub_clientes.dados.funil) ----------
+const FUNIL=[['contato','Primeiro contato'],['diagnostico','Diagnóstico'],['proposta','Proposta enviada'],['negociacao','Negociação']];
+const fnDe=c=>{const f=Object.assign({etapa:'contato',passo:'',data:''},(c.dados||{}).funil||{});if(!FUNIL.some(x=>x[0]===f.etapa))f.etapa='contato';return f;};
+const fnSalvar=(cid,patch)=>{const c=cCli(cid);return cliSalvar(cid,{dados:Object.assign({},c.dados||{},{funil:Object.assign({},fnDe(c),patch)})});};
+function funilHTML(cls){const h=hoje();return '<div class="funil">'+FUNIL.map((e,k)=>{const l=cls.filter(c=>fnDe(c).etapa===e[0]);
+  return '<div class="fn-col"><div class="fn-ch"><b>'+e[1]+'</b><i>'+l.length+'</i></div>'+(l.length?l.map(c=>{const f=fnDe(c);const atr=f.data&&f.data<h;
+    return '<a class="fn-c" data-x="ir" data-r="c" data-id="'+c.id+'"><div class="fn-ct">'+cliIcone(c)+'<b>'+esc(c.nome)+'</b></div><div class="fn-ps'+(f.passo?'':' sem')+'">'+esc(f.passo||'Sem próximo passo definido')+'</div>'+
+      '<div class="fn-cf">'+(f.data?'<span class="pz'+(atr?' atr':'')+'">'+(atr?'venceu ':'até ')+fmtDia(f.data)+'</span>':'<span></span>')+(k<FUNIL.length-1&&cPodeEditar(c)?'<button class="fn-av" data-x="fn-avanca" data-id="'+c.id+'" title="Avançar para '+FUNIL[k+1][1]+'">Avançar'+(IC.chevr||'')+'</button>':'')+'</div></a>';}).join(''):'<div class="fn-vz">Ninguém nesta etapa</div>')+'</div>';}).join('')+'</div>';}
+AX['fn-avanca']=async id=>{const c=cCli(id);if(!c)return;const k=FUNIL.findIndex(x=>x[0]===fnDe(c).etapa);if(k<FUNIL.length-1&&await fnSalvar(id,{etapa:FUNIL[k+1][0]}))viewClientes(true);};
+function cliFunil(c,pe){const f=fnDe(c);const d=pe?'':' disabled';const atr=f.data&&f.data<hoje();const ke=FUNIL.findIndex(x=>x[0]===f.etapa);
+  return '<section class="passos fnl" id="cli_passos"><div class="passos-h"><div class="grow"><h2>Negociação em andamento</h2><p>Enquanto for prospecto, acompanhe aqui a etapa e o próximo passo. Só a equipe da Lidera vê.</p></div></div>'+
+    '<div class="fn-et">'+FUNIL.map((e,k)=>'<button class="'+(k===ke?'on':k<ke?'ok':'')+'" data-x="fn-etapa" data-id="'+e[0]+'"'+d+'><i>'+(k<ke?IC.check:(k+1))+'</i>'+e[1]+'</button>').join('')+'</div>'+
+    '<div class="fn-f"><div class="field grow"><label>Próximo passo</label><input class="input" data-fn="passo" value="'+esc(f.passo)+'" placeholder="Ex.: enviar a proposta, ligar para o diretor"'+d+'></div><div class="field"><label>Até quando'+(atr?' <em>(venceu)</em>':'')+'</label><input class="input" type="date" data-fn="data" value="'+esc(f.data)+'"'+d+'></div></div>'+
+    (pe?'<div class="fn-b"><button class="btn btn-primary" data-x="fn-ganhou">'+IC.check+'Fechou: virar cliente ativo</button><button class="btn btn-ghost" data-x="fn-perdeu">Não avançou</button></div>':'')+'</section>';}
+AX['fn-etapa']=async id=>{const cid=cliRota();if(cid&&await fnSalvar(cid,{etapa:id}))viewCliente(true);};
+AX['fn-ganhou']=async()=>{const cid=cliRota();const c=cCli(cid);if(!c)return;if(!await confirmar('Virar cliente ativo?',c.nome+' passa a contar na carteira ativa, com visitas, ações e saúde acompanhadas.'))return;
+  if(await cliSalvar(cid,{status:'ativo',inicio:c.inicio||hoje()})){toast('Cliente ativo. Bom trabalho!');sbBadges();viewCliente(true);}};
+AX['fn-perdeu']=async()=>{const cid=cliRota();const c=cCli(cid);if(!c)return;if(!await confirmar('Encerrar esta negociação?',c.nome+' vai para Encerrados. O cadastro e os arquivos continuam guardados.'))return;
+  if(await cliSalvar(cid,{status:'encerrado'})){sbBadges();viewCliente(true);}};
+AX['ir-funil']=()=>{cfSet('cliSt','prospecto');go('clientes');};
+document.addEventListener('change',async e=>{const el=e.target;const cid=cliRota();if(!cid||!el.dataset||!el.dataset.fn)return;const p={};p[el.dataset.fn]=el.value.trim();if(await fnSalvar(cid,p))flashSalvo(el);});
+
+// ---------- painel: renovações, prospectos e entrega do mês ----------
+function painelExtras(pend,ativos,cls){const h=hoje();
+  ativos.filter(c=>c.fim&&difDias(c.fim)<=60).sort((a,b)=>b.fim.localeCompare(a.fim)).forEach(c=>{const n=difDias(c.fim);
+    pend.unshift('<a class="pd" data-x="ir" data-r="c" data-id="'+c.id+'" data-e="cadastro"><span class="pd-i am">'+IC.relatorio+'</span><span class="pd-t"><b>'+esc(c.nome)+'</b>'+(n<0?'O contrato venceu em '+fmtDia(c.fim):n===0?'O contrato termina hoje':'O contrato termina em '+n+(n===1?' dia':' dias'))+'. Hora de falar da renovação</span><span class="pd-a">Abrir</span></a>');});
+  cls.filter(c=>c.status==='prospecto'&&fnDe(c).data&&fnDe(c).data<=h).forEach(c=>{const f=fnDe(c);
+    pend.push('<a class="pd" data-x="ir" data-r="c" data-id="'+c.id+'"><span class="pd-i">'+IC.clientes+'</span><span class="pd-t"><b>'+esc(c.nome)+' · prospecto</b>'+esc(f.passo||'Próximo passo')+(f.data<h?', venceu em '+fmtDia(f.data):', é hoje')+'</span><span class="pd-a">Abrir</span></a>');});}
+function prospCard(cls,card){const l=cls.filter(c=>c.status==='prospecto');if(!l.length)return '';const h=hoje();l.sort((a,b)=>(fnDe(a).data||'9999').localeCompare(fnDe(b).data||'9999')||a.nome.localeCompare(b.nome,'pt'));
+  return card('Prospectos','<div class="cart">'+l.slice(0,6).map(c=>{const f=fnDe(c);const et=(FUNIL.find(x=>x[0]===f.etapa)||FUNIL[0])[1];
+    return '<a class="cart-i" data-x="ir" data-r="c" data-id="'+c.id+'">'+cliIcone(c,'sm')+'<span class="cart-n2"><b>'+esc(c.nome)+'</b><i>'+esc(f.passo||'Sem próximo passo definido')+'</i></span>'+(f.data?'<span class="pz'+(f.data<h?' atr':'')+'">'+fmtDia(f.data)+'</span>':'')+'<span class="tag gray">'+et+'</span></a>';}).join('')+'</div>'+(l.length>6?'<div class="mais soft">e mais '+(l.length-6)+'</div>':''),'<a class="sec-l" data-x="ir-funil">funil</a>');}
+function entregaMesCard(ativos,vis,card){const m=mesAtual(),h=hoje();
+  const L=ativos.filter(c=>+c.cadencia_dias>0).map(c=>{const vv=vis.filter(v=>v.cliente_id===c.id&&v.data.slice(0,7)===m&&v.status!=='cancelada');const fe=vv.filter(v=>v.status==='realizada').length,ma=vv.filter(v=>v.status==='agendada'&&v.data>=h).length;const esp=Math.max(1,Math.round(30/c.cadencia_dias));return {c,fe,ma,esp,falta:Math.max(0,esp-fe-ma)};});
+  if(!L.some(x=>x.fe||x.ma))return '';L.sort((a,b)=>b.falta-a.falta||a.c.nome.localeCompare(b.c.nome,'pt'));
+  const tot=L.reduce((n,x)=>n+x.esp,0),fe=L.reduce((n,x)=>n+Math.min(x.fe,x.esp),0);
+  return card('Entrega do mês','<div class="ems">'+L.map(x=>{const n=Math.min(8,Math.max(x.esp,x.fe+x.ma));let dots='';for(let k=0;k<n;k++)dots+='<i class="'+(k<x.fe?'f':k<x.fe+x.ma?'m':'')+'"></i>';
+    return '<a class="em" data-x="ir" data-r="c" data-id="'+x.c.id+'" data-e="visitas">'+cliIcone(x.c,'sm')+'<span class="em-n">'+esc(x.c.nome)+'</span><span class="em-d">'+dots+'</span><span class="em-t"><b>'+x.fe+' de '+x.esp+'</b>'+(x.falta?'<em>falta marcar '+x.falta+'</em>':x.ma?'<i>'+x.ma+(x.ma===1?' marcada':' marcadas')+'</i>':'<i>completo</i>')+'</span></a>';}).join('')+
+    '</div><div class="small soft" style="margin-top:8px">Visitas realizadas no mês contra o combinado no cadastro de cada cliente.</div>','<span class="sec-l">'+MESES_L[new Date().getMonth()]+' · '+fe+' de '+tot+'</span>');}
 
 
 /* ===================== configurações: membros, Google Drive, aparência ===================== */

@@ -32,10 +32,11 @@ function topCons(){const el=$('#top_actions');if(!el||S.portal||!S.me)return;con
 AX['novo-menu']=(id,el)=>{const it=[{t:'Visita',ico:IC.visita,f:()=>visitaNova(cliRota()||undefined)}];if(podeGerir())it.push({t:'Cliente',ico:IC.clientes,f:()=>clienteNovo()});menu(el,it,{alinhar:'dir'});};
 
 // ---- primeiros passos de um cliente ----
-function cliPassos(c,pe){if(!pe||CF['passosOff_'+c.id])return '';const x=(C.extra||(C.extra={}))[c.id];if(!x)return '<div id="cli_passos"></div>';
+function cliPassos(c,pe){if(!pe||c.status==='prospecto'||CF['passosOff_'+c.id])return '';const x=(C.extra||(C.extra={}))[c.id];if(!x)return '<div id="cli_passos"></div>';
   const P=[['Equipe da Lidera','Quem é o responsável e quem acompanha.',cEquipe(c.id).length>0,'cadastro'],
     ['Contatos no cliente','As pessoas com quem a consultoria fala.',(c.contatos||[]).some(p=>p.nome),'cadastro'],
     ['Objetivo do trabalho','O que o cliente quer conquistar.',!!(c.objetivo||'').trim(),'cadastro'],
+    ['Vigência do contrato','Início e fim previsto, para o Hub avisar da renovação.',!!(c.inicio&&c.fim),'cadastro'],
     ['Plano de trabalho','Fases e entregas do projeto.',(c.plano||[]).length>0,'plano'],
     ['Primeira visita','Agende ou registre o primeiro encontro.',visDe(c.id).length>0,'visitas'],
     ['Contrato e materiais','Guarde tudo na pasta do cliente.',x.arq>0||!!c.pagina_id,'arquivos'],
@@ -44,7 +45,7 @@ function cliPassos(c,pe){if(!pe||CF['passosOff_'+c.id])return '';const x=(C.extr
   return '<section class="passos" id="cli_passos"><div class="passos-h">'+anel(feitos.length/P.length*100,48,feitos.length+'/'+P.length)+'<div class="grow"><h2>'+(pend.length===1?'Falta 1 passo para completar o cadastro':'Faltam '+pend.length+' passos para completar o cadastro')+'</h2><p>Com tudo preenchido, o acompanhamento e o portal do cliente funcionam por inteiro.</p></div><button class="ic-btn" data-x="passos-off" data-id="'+c.id+'" title="Ocultar">'+IC.x+'</button></div>'+
     '<div class="passos-g">'+pend.map(p=>'<a class="passo" data-x="ir" data-r="c" data-id="'+c.id+'" data-e="'+p[3]+'"><span class="passo-c"></span><span class="passo-t"><b>'+p[0]+'</b><i>'+p[1]+'</i></span></a>').join('')+'</div>'+
     (feitos.length?'<div class="passos-ok">'+feitos.map(p=>'<span>'+IC.check+p[0]+'</span>').join('')+'</div>':'')+'</section>';}
-async function cliPassosExtra(c,pe){if(!pe||CF['passosOff_'+c.id])return;C.extra=C.extra||{};
+async function cliPassosExtra(c,pe){if(!pe||c.status==='prospecto'||CF['passosOff_'+c.id])return;C.extra=C.extra||{};
   const [a,b]=await Promise.all([sb.from('hub_arquivos').select('id',{count:'exact',head:true}).eq('cliente_id',c.id),sb.from('hub_cliente_acessos').select('id',{count:'exact',head:true}).eq('cliente_id',c.id)]);
   C.extra[c.id]={arq:a.count||0,ac:b.count||0};const el=$('#cli_passos');if(el&&cliRota()===c.id)el.outerHTML=cliPassos(c,pe);}
 AX['passos-off']=id=>{cfSet('passosOff_'+id,1);const el=$('#cli_passos');if(el)el.remove();};
