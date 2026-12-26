@@ -499,3 +499,28 @@ do $$ declare t text; begin
     end if;
   end loop;
 end $$;
+create table if not exists hub_cliente_pessoas (
+  id uuid primary key default gen_random_uuid(),
+  cliente_id uuid not null references hub_clientes(id) on delete cascade,
+  nome text not null,
+  cargo text not null default '',
+  setor text not null default '',
+  area text not null default '',
+  perfil text not null default '',
+  lider boolean not null default false,
+  notas text not null default '',
+  pagina_id uuid references hub_paginas(id) on delete set null,
+  arquivo jsonb,
+  ativo boolean not null default true,
+  origem text not null default 'hub',
+  criado_por uuid,
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now()
+);
+create index if not exists hub_cliente_pessoas_cli on hub_cliente_pessoas(cliente_id);
+alter table hub_cliente_pessoas enable row level security;
+drop policy if exists hub_cli_pessoas_sel on hub_cliente_pessoas;
+create policy hub_cli_pessoas_sel on hub_cliente_pessoas for select using (hub_cli_pode(cliente_id));
+drop policy if exists hub_cli_pessoas_mod on hub_cliente_pessoas;
+create policy hub_cli_pessoas_mod on hub_cliente_pessoas for all using (hub_cli_edita(cliente_id)) with check (hub_cli_edita(cliente_id));
+grant select, insert, update, delete on hub_cliente_pessoas to authenticated;

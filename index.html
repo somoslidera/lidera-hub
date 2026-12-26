@@ -1259,6 +1259,19 @@ body.dark .prep{background:linear-gradient(135deg,rgba(96,126,245,.12),rgba(184,
 .inds.pt{--surf:#fff;--pri:#1F3585;--pri-bg:rgba(31,53,133,.08);--gold:#B8934A}
 .inds.pt .ind{background:#fff;border-color:rgba(38,39,43,.10);box-shadow:none}.inds.pt .ind-d.ok{color:#17805A}.inds.pt .ind-d.cr{color:#C2413B}
 
+/* ---------- pessoas do cliente ---------- */
+.pss{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-top:14px}
+.ps{display:flex;gap:12px;align-items:flex-start;padding:13px 14px;background:var(--surf);border:1px solid var(--surf-line);border-radius:13px;box-shadow:var(--sh-1);color:inherit;cursor:pointer;min-width:0;transition:transform .16s,box-shadow .16s}.ps:hover{transform:translateY(-2px);box-shadow:var(--sh-2)}
+.ps .av{flex-shrink:0;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:650;font-size:15px}
+.ps-m{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}.ps-m>b{font-size:14px;font-weight:650;line-height:1.3;display:flex;align-items:center;gap:6px}.ps-m>i{font-style:normal;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ps-ld{color:var(--gold);display:inline-flex}.ps-ld svg{width:14px;height:14px}
+.ps-t{display:flex;flex-wrap:wrap;gap:5px 10px;margin-top:6px;align-items:center}.ps-c{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)}.ps-c svg{width:13px;height:13px;opacity:.75}
+.ps-lks{display:flex;flex-direction:column;gap:6px}.ps-lk{display:flex;align-items:center;gap:9px;padding:9px 11px;border:1px solid var(--line-2,var(--surf-line));border-radius:10px;font-size:13.5px;color:inherit;cursor:pointer}.ps-lk:hover{background:var(--hover)}.ps-lk span{flex:1;min-width:0}.ps-lk svg{width:15px;height:15px;opacity:.7;flex-shrink:0}
+.pgs{display:flex;flex-direction:column;margin-top:6px}.pg{display:flex;align-items:center;gap:9px;padding:8px 12px;border-radius:9px;cursor:pointer;color:inherit;font-size:14px}.pg:hover{background:var(--hover)}
+.pg-i{width:20px;display:flex;justify-content:center;flex-shrink:0}.pg-i svg{width:16px;height:16px;opacity:.65}.pg-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pg-d{font-size:12px;color:var(--soft);flex-shrink:0}
+.pg-g{font-size:11.5px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:12px 12px 4px}
+@media (max-width:760px){.pg-sub{display:none}.pss{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -2693,7 +2706,7 @@ async function viewAgenda(manter){C.view=viewAgenda;const cr=[{t:'Agenda',go:'ag
 
 const cliPagLk=c=>'<a class="pg-lk" onclick="abrirPagina(\''+c.pagina_id+'\')"><span class="ti">'+IC.page+'</span><span>Páginas de '+esc(c.nome)+'</span></a>';
 /* ===================== consultoria: a página de um cliente ===================== */
-const ABAS_CLI=[['geral','Visão geral'],['visitas','Visitas'],['acoes','Ações'],['arquivos','Arquivos'],['plano','Plano'],['resultados','Resultados'],['portal','Portal'],['cadastro','Cadastro']];
+const ABAS_CLI=[['geral','Visão geral'],['visitas','Visitas'],['acoes','Ações'],['pessoas','Pessoas'],['arquivos','Arquivos'],['plano','Plano'],['resultados','Resultados'],['portal','Portal'],['cadastro','Cadastro']];
 async function cliSalvar(id,patch){const c=cCli(id);if(c)Object.assign(c,patch);const {data,error}=await sb.from('hub_clientes').update(patch).eq('id',id).select().single();if(error){toast('Não deu para salvar: '+error.message,{erro:true});return null;}if(c)Object.assign(c,data);return data;}
 function secao(t,corpo,extra){return '<section class="sec"><div class="sec-h"><h2>'+t+'</h2>'+(extra||'')+'</div>'+corpo+'</section>';}
 const cliRota=()=>S.rota&&S.rota.tipo==='c'?S.rota.id:null;
@@ -2703,7 +2716,7 @@ async function viewCliente(manter){C.view=viewCliente;const id=S.rota.id;const a
   const s=cSaude(c);const pe=cPodeEditar(c);const desde=c.inicio?'desde '+MESES_C[dObj(c.inicio).getMonth()]+' de '+dObj(c.inicio).getFullYear():'';
   const p=planoPct(c);const tkA=tkDe(c.id).filter(t=>tkAberta(t)&&!t.rascunho);const atr=s.atL+s.atC;const nVis=visDe(c.id).length;const irA=e=>'data-x="ir" data-r="c" data-id="'+c.id+'" data-e="'+e+'"';
   const stat=(l,v,sub,cls,x)=>'<a class="cst '+(cls||'')+'" '+(x||'')+'><span>'+l+'</span><b>'+v+'</b><i>'+sub+'</i></a>';
-  const TAB_IC={geral:IC.painel,visitas:IC.visita,acoes:IC.tarefa,arquivos:IC.folder,plano:IC.fase,resultados:IC.status,portal:IC.portal,cadastro:IC.gear};const TAB_N={visitas:nVis,acoes:tkA.length};
+  const TAB_IC={geral:IC.painel,visitas:IC.visita,acoes:IC.tarefa,pessoas:IC.pessoas,arquivos:IC.folder,plano:IC.fase,resultados:IC.status,portal:IC.portal,cadastro:IC.gear};const TAB_N={visitas:nVis,acoes:tkA.length};
   const head='<div class="chero"><div class="cli-h">'+cliIcone(c,'xl')+'<div class="cli-hm"><h1>'+esc(c.nome)+'</h1><div class="cli-meta"><span class="tag st '+ST_CLI[c.status][1]+'"><i></i>'+ST_CLI[c.status][0]+'</span>'+saudePill(s)+'<span>'+esc([c.segmento,c.cidade,desde,cliVig(c)].filter(Boolean).join(' · '))+'</span></div></div>'+
     '<div class="cx-acts">'+avEquipe(c.id,4)+(pe?'<button class="btn btn-primary" data-x="vis-nova" data-id="'+c.id+'">'+IC.plus+'Visita</button>':'')+'<button class="ic-btn" data-x="cli-menu" data-id="'+c.id+'" title="Mais">'+IC.dots+'</button></div></div>'+
     '<div class="csts">'+stat('Última visita',s.ult?fmtHa(s.ult.data):'Nenhuma',s.ult?fmtDia(s.ult.data):'ainda não registrada','',irA('visitas'))+
@@ -2713,7 +2726,7 @@ async function viewCliente(manter){C.view=viewCliente;const id=S.rota.id;const a
     '<div class="tabs">'+ABAS_CLI.map(a=>'<button class="'+(a[0]===aba?'on':'')+'" data-x="ir" data-r="c" data-id="'+c.id+'" data-e="'+a[0]+'">'+(TAB_IC[a[0]]||'')+'<span>'+a[1]+'</span>'+(TAB_N[a[0]]?'<i>'+TAB_N[a[0]]+'</i>':'')+'</button>').join('')+'</div></div>';
   const corpo=aba==='geral'?cliGeral(c,s,pe):aba==='visitas'?cliVisitas(c,pe):aba==='acoes'?cliAcoes(c,pe):aba==='plano'?cliPlano(c,pe):aba==='resultados'?cliResultados(c,pe):aba==='cadastro'?cliCadastro(c,pe):'<div id="cli_async"><div class="carregando"><span class="spin"></span></div></div>';
   cTela(cr0.concat([{t:c.nome}]),c.nome,head+'<div id="cli_body" class="aba-'+aba+'">'+corpo+'</div>',{manter});
-  if(aba==='geral'){cliTimeline(c.id);cliPassosExtra(c,pe);}else if(aba==='portal')cliPortal(c,pe);else if(aba==='arquivos')cliArquivos(c,pe);}
+  if(aba==='geral'){cliTimeline(c.id);cliPassosExtra(c,pe);}else if(aba==='portal')cliPortal(c,pe);else if(aba==='arquivos')cliArquivos(c,pe);else if(aba==='pessoas')cliPessoas(c,pe);}
 AX['cli-menu']=(id,el)=>{const c=cCli(id);if(!c)return;const it=[{t:'Ver como o cliente vê',ico:IC.eye,f:()=>portalPrevia(id)},{t:'Abrir a pasta no Google Drive',ico:IC.folder,f:async()=>{try{const j=await fn('/cliente/pasta',{cliente_id:id,caminho:''});window.open(j.link,'_blank');}catch(e){toast(e.message,{erro:true});}}}];
   if(c.pagina_id&&S.byId[c.pagina_id])it.push({t:'Abrir as páginas deste cliente',ico:IC.page,f:()=>abrirPagina(c.pagina_id)});
   it.push({t:'Copiar link desta tela',ico:IC.link,f:()=>copiar(location.origin+location.pathname+'#c/'+id,'Link copiado')});menu(el,it,{alinhar:'dir'});};
@@ -3001,12 +3014,12 @@ const A={cid:null,arqs:[],pasta:null};
 async function cliArquivos(c,pe){const {data,error}=await sb.from('hub_arquivos').select('id,drive_id,nome,mime,tamanho,link,caminho,portal,origem,enviado_por,tarefa_id,criado_em').eq('cliente_id',c.id).order('criado_em',{ascending:false});
   if(cliRota()!==c.id)return;if(A.cid!==c.id){A.cid=c.id;A.pasta=null;}A.arqs=data||[];await arqToken();arqRender();if(error)toast(error.message,{erro:true});}
 function arqPastas(c){const ps=(c.pastas||[]).map(p=>({nome:p.caminho||p.nome,portal:!!p.portal})).filter(p=>p.nome);A.arqs.forEach(a=>{if(a.caminho&&!ps.some(p=>p.nome===a.caminho))ps.push({nome:a.caminho,portal:false,solta:true});});return ps;}
-function arqRender(){const el=$('#cli_async');const c=cCli(A.cid);if(!el||!c)return;const pe=cPodeEditar(c);const ps=arqPastas(c);const sem=A.arqs.filter(a=>!a.caminho).length;if(A.pasta!=null&&A.pasta!==''&&!ps.some(p=>p.nome===A.pasta))A.pasta=null;
+function arqRender(){const el=$('#cli_async');const c=cCli(A.cid);if(!el||!c)return;if(A.pasta==='#pags'&&c.pagina_id)return pagsRender(c,el);const pe=cPodeEditar(c);const ps=arqPastas(c);const sem=A.arqs.filter(a=>!a.caminho).length;if(A.pasta!=null&&A.pasta!==''&&!ps.some(p=>p.nome===A.pasta))A.pasta=null;
   const atual=A.pasta==null?null:ps.find(p=>p.nome===A.pasta);const lista=A.arqs.filter(a=>A.pasta==null||(a.caminho||'')===A.pasta);const n=k=>A.arqs.filter(a=>(a.caminho||'')===k).length;
   const item=(k,nome,qtd,portal)=>'<a class="pa'+((A.pasta==null?null:A.pasta)===k?' on':'')+'" data-x="arq-pasta" data-id="'+esc(k==null?'*':k)+'"><span class="pa-i">'+(k==null?IC.arquivos:IC.folder)+'</span><span class="pa-n">'+esc(nome)+'</span>'+(portal?'<span class="pa-e" title="O cliente vê esta pasta">'+IC.eye+'</span>':'')+'<span class="pa-q">'+qtd+'</span></a>';
   const linha=a=>{const img=(a.mime||'').startsWith('image/');return '<div class="arq" data-arq="'+a.drive_id+'"><a class="arq-i" href="'+arqUrl(a.drive_id,'view')+'" target="_blank">'+(img?'<img loading="lazy" src="'+arqUrl(a.drive_id,'thumb',96)+'" alt="">':mimeIco(a.mime))+'</a><div class="arq-m"><a class="arq-n" href="'+arqUrl(a.drive_id,'view')+'" target="_blank">'+esc(a.nome)+'</a><span class="arq-s">'+fmtBytes(a.tamanho)+' · '+fmtRel(a.criado_em)+(A.pasta==null&&a.caminho?' · '+esc(a.caminho):'')+(a.origem==='cliente'?' · <b class="do-cli">enviado por '+esc(a.enviado_por||'cliente')+'</b>':'')+'</span></div>'+
     '<button class="arq-p'+(a.portal?' on':'')+'" data-x="arq-portal" data-id="'+a.drive_id+'" title="'+(a.portal?'O cliente vê este arquivo no portal':'Só a equipe da Lidera vê')+'"'+(pe?'':' disabled')+'>'+(a.portal?IC.eye:IC.cadeado)+'<span>'+(a.portal?'Cliente vê':'Só equipe')+'</span></button><button class="ic-btn" data-x="arq-menu" data-id="'+a.drive_id+'">'+IC.dots+'</button></div>';};
-  el.innerHTML='<div class="arqs-g"><aside class="pastas">'+item(null,'Todos os arquivos',A.arqs.length)+ps.map(p=>item(p.nome,p.nome,n(p.nome),p.portal)).join('')+(sem?item('','Sem pasta',sem):'')+(pe?'<a class="pa nova" data-x="arq-pasta-nova">'+IC.plus+'<span>Nova pasta</span></a>':'')+(c.pagina_id?'<a class="pa pa-pg" onclick="abrirPagina(\''+c.pagina_id+'\')">'+IC.page+'<span>Páginas e materiais antigos</span></a>':'')+'</aside>'+
+  el.innerHTML='<div class="arqs-g"><aside class="pastas">'+item(null,'Todos os arquivos',A.arqs.length)+ps.map(p=>item(p.nome,p.nome,n(p.nome),p.portal)).join('')+(sem?item('','Sem pasta',sem):'')+(pe?'<a class="pa nova" data-x="arq-pasta-nova">'+IC.plus+'<span>Nova pasta</span></a>':'')+(c.pagina_id?'<a class="pa pa-pg" data-x="arq-pags">'+IC.page+'<span>Páginas e documentos</span></a>':'')+'</aside>'+
     '<div class="arq-main" id="arq_zone"><div class="arq-h"><div class="grow"><b>'+esc(A.pasta==null?'Todos os arquivos':(A.pasta||'Sem pasta'))+'</b>'+(atual?'<span class="soft small"> · '+(atual.portal?'o que entra aqui aparece para o cliente':'só a equipe da Lidera vê')+'</span>':'')+'</div>'+(atual&&pe?'<button class="ic-btn" data-x="arq-pasta-menu" title="Opções da pasta">'+IC.dots+'</button>':'')+(pe?'<button class="btn btn-primary" data-x="arq-enviar">'+IC.upload+'Enviar arquivos</button>':'')+'</div>'+
     (lista.length?'<div class="arq-l">'+lista.map(linha).join('')+'</div>':'<div class="arq-vz">'+IC.upload+'<b>'+(pe?'Solte os arquivos aqui':'Nenhum arquivo nesta pasta')+'</b><span>'+(pe?'ou use o botão Enviar arquivos. Tudo fica guardado na pasta do cliente no Google Drive.':'')+'</span></div>')+'</div></div>';
   const z=$('#arq_zone');if(z&&pe){z.ondragover=e=>{e.preventDefault();z.classList.add('solta');};z.ondragleave=e=>{if(!z.contains(e.relatedTarget))z.classList.remove('solta');};z.ondrop=async e=>{e.preventDefault();z.classList.remove('solta');const its=await arquivosDoDrop(e.dataTransfer);arqEnviar(its.map(x=>x.file));};}}
@@ -3313,6 +3326,58 @@ function entregaMesCard(ativos,vis,card){const m=mesAtual(),h=hoje();
   return card('Entrega do mês','<div class="ems">'+L.map(x=>{const n=Math.min(8,Math.max(x.esp,x.fe+x.ma));let dots='';for(let k=0;k<n;k++)dots+='<i class="'+(k<x.fe?'f':k<x.fe+x.ma?'m':'')+'"></i>';
     return '<a class="em" data-x="ir" data-r="c" data-id="'+x.c.id+'" data-e="visitas">'+cliIcone(x.c,'sm')+'<span class="em-n">'+esc(x.c.nome)+'</span><span class="em-d">'+dots+'</span><span class="em-t"><b>'+x.fe+' de '+x.esp+'</b>'+(x.falta?'<em>falta marcar '+x.falta+'</em>':x.ma?'<i>'+x.ma+(x.ma===1?' marcada':' marcadas')+'</i>':'<i>completo</i>')+'</span></a>';}).join('')+
     '</div><div class="small soft" style="margin-top:8px">Visitas realizadas no mês contra o combinado no cadastro de cada cliente.</div>','<span class="sec-l">'+MESES_L[new Date().getMonth()]+' · '+fe+' de '+tot+'</span>');}
+
+
+// ===================== Pessoas do cliente (hub_cliente_pessoas) e páginas/documentos dentro do cliente =====================
+const PS={cid:null,l:[],docs:{},q:'',setor:''};
+async function cliPessoas(c,pe){const {data,error}=await sb.from('hub_cliente_pessoas').select('*').eq('cliente_id',c.id).order('nome');
+  if(cliRota()!==c.id)return;if(PS.cid!==c.id){PS.cid=c.id;PS.q='';PS.setor='';}PS.l=data||[];PS.docs={};
+  const ids=PS.l.map(p=>p.pagina_id).filter(Boolean);
+  if(ids.length){const r=await sb.from('hub_paginas').select('id,parent_id,titulo').in('parent_id',ids).eq('arquivada',false);(r.data||[]).forEach(d=>{(PS.docs[d.parent_id]=PS.docs[d.parent_id]||[]).push(d);});}
+  await arqToken();if(cliRota()!==c.id)return;psRender();if(error)toast(error.message,{erro:true});}
+function psFiltra(){const q=PS.q.trim().toLowerCase();return PS.l.filter(p=>(!PS.setor||p.setor===PS.setor)&&(!q||(p.nome+' '+p.cargo+' '+p.setor+' '+p.area+' '+p.perfil).toLowerCase().includes(q)));}
+function psLista(l){if(!l.length)return '<div class="vz" style="padding:18px 4px">Ninguém neste filtro.</div>';
+  return '<div class="pss">'+l.map(p=>{const docs=PS.docs[p.pagina_id]||[];return '<a class="ps" data-x="ps-abrir" data-id="'+p.id+'">'+avatar(p.nome,'md')+'<div class="ps-m"><b>'+esc(p.nome)+(p.lider?'<span class="ps-ld" title="Liderança">'+IC.starOn+'</span>':'')+'</b><i>'+esc([p.cargo,p.setor].filter(Boolean).join(' · ')||'Cargo não informado')+'</i>'+
+    '<div class="ps-t">'+(p.perfil?'<span class="tag blue">'+esc(p.perfil)+'</span>':'')+(p.arquivo?'<span class="ps-c">'+IC.arquivos+'Perfil</span>':'')+(docs.length?'<span class="ps-c">'+IC.page+docs.length+(docs.length===1?' documento':' documentos')+'</span>':'')+(p.notas?'<span class="ps-c">'+IC.texto+'Anotações</span>':'')+'</div></div></a>';}).join('')+'</div>';}
+function psRender(){const el=$('#cli_async');const c=cCli(PS.cid);if(!el||!c)return;const pe=cPodeEditar(c);
+  if(!PS.l.length){el.innerHTML='<section class="sec">'+vazioUI(IC.pessoas,'As pessoas do cliente ficam aqui','Cadastre líderes e colaboradores acompanhados, com cargo, perfil comportamental e anotações. Só a equipe da Lidera vê.',pe?'<button class="btn btn-primary" data-x="ps-nova">'+IC.plus+'Adicionar pessoa</button>':'')+'</section>';return;}
+  const setores=Array.from(new Set(PS.l.map(p=>p.setor).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'pt'));const lid=PS.l.filter(p=>p.lider).length,pf=PS.l.filter(p=>p.arquivo).length;
+  el.innerHTML='<div class="res-top"><div class="grow"><h2>Pessoas</h2><p>'+PS.l.length+(PS.l.length===1?' pessoa':' pessoas')+(lid?' · '+lid+(lid===1?' líder':' líderes'):'')+(pf?' · '+pf+' com relatório de perfil':'')+' · só a equipe da Lidera vê</p></div>'+(pe?'<button class="btn btn-primary" data-x="ps-nova">'+IC.plus+'Pessoa</button>':'')+'</div>'+
+    '<div class="filtros"><div class="busca-l">'+IC.search+'<input id="ps_q" placeholder="Buscar por nome, cargo ou perfil…" value="'+esc(PS.q)+'"></div>'+(setores.length?'<div class="pills"><button class="pill'+(!PS.setor?' on':'')+'" data-x="ps-setor" data-id="">Todos<i>'+PS.l.length+'</i></button>'+setores.map(s=>'<button class="pill'+(PS.setor===s?' on':'')+'" data-x="ps-setor" data-id="'+esc(s)+'">'+esc(s)+'<i>'+PS.l.filter(p=>p.setor===s).length+'</i></button>').join('')+'</div>':'')+'</div><div id="ps_l">'+psLista(psFiltra())+'</div>';
+  const i=$('#ps_q');if(i)i.oninput=debounce(()=>{PS.q=i.value;const x=$('#ps_l');if(x)x.innerHTML=psLista(psFiltra());},140);}
+AX['ps-setor']=id=>{PS.setor=id||'';psRender();};
+AX['ps-nova']=()=>psModal(null);
+AX['ps-abrir']=id=>psModal(id);
+function psModal(id){const c=cCli(PS.cid);if(!c)return;const pe=cPodeEditar(c);const p=id?PS.l.find(x=>x.id===id):{nome:'',cargo:'',setor:'',area:'',perfil:'',lider:false,notas:''};if(!p)return;const d=pe?'':' disabled';
+  const docs=PS.docs[p.pagina_id]||[];const f=(k,l,ph)=>'<div class="field"><label>'+l+'</label><input class="input" id="ps_'+k+'" value="'+esc(p[k]||'')+'" placeholder="'+(ph||'')+'"'+d+'></div>';
+  const links=(p.arquivo?'<a class="ps-lk" href="'+arqUrl(p.arquivo.drive_id,'view')+'" target="_blank">'+IC.arquivos+'<span>Relatório de perfil comportamental</span>'+IC.open+'</a>':'')+
+    (p.pagina_id?'<a class="ps-lk" data-pg="'+p.pagina_id+'">'+IC.page+'<span>Ficha completa, com anotações e arquivos</span>'+IC.chev+'</a>':'')+docs.map(x=>'<a class="ps-lk" data-pg="'+x.id+'">'+IC.page+'<span>'+esc(x.titulo||'Documento')+'</span>'+IC.chev+'</a>').join('');
+  const bg=modal('<div class="modal-h">'+(id?esc(p.nome):'Nova pessoa')+'</div><div class="modal-b">'+f('nome','Nome','Nome completo')+'<div class="f2">'+f('cargo','Cargo','')+f('setor','Setor','')+'</div><div class="f2">'+f('area','Área de atuação','')+f('perfil','Perfil comportamental','Ex.: Executor e Comunicador')+'</div>'+
+    '<label class="chk" style="margin-bottom:8px"><input type="checkbox" id="ps_lider"'+(p.lider?' checked':'')+d+'> É liderança</label>'+
+    '<div class="field"><label>Anotações da consultoria</label><textarea class="input" rows="4" id="ps_notas" placeholder="Pontos fortes, cuidados, combinados de desenvolvimento."'+d+'>'+esc(p.notas||'')+'</textarea></div>'+
+    (links?'<div class="field"><label>Documentos desta pessoa</label><div class="ps-lks">'+links+'</div></div>':'')+
+    '</div><div class="modal-f">'+(id&&pe?'<button class="btn btn-ghost" id="ps_del" style="color:var(--red);margin-right:auto">Excluir</button>':'')+'<button class="btn btn-ghost" onclick="fecharModal()">'+(pe?'Cancelar':'Fechar')+'</button>'+(pe?'<button class="btn btn-primary" id="ps_ok">Salvar</button>':'')+'</div>');
+  bg.addEventListener('click',e=>{const a=e.target.closest('[data-pg]');if(a){fecharModal(bg);abrirPagina(a.dataset.pg);}});
+  if(!pe)return;
+  const del=$('#ps_del',bg);if(del)del.onclick=async()=>{if(!await confirmar('Excluir esta pessoa?','O cadastro de '+p.nome+' sai da lista. Os arquivos e a ficha dela continuam guardados.'))return;const {error}=await sb.from('hub_cliente_pessoas').delete().eq('id',p.id);if(error)return toast(error.message,{erro:true});fecharModal(bg);cliPessoas(c,pe);};
+  $('#ps_ok',bg).onclick=async()=>{const v=k=>$('#ps_'+k,bg).value.trim();if(!v('nome'))return toast('Informe o nome.',{erro:true});
+    const row={nome:v('nome'),cargo:v('cargo'),setor:v('setor'),area:v('area'),perfil:v('perfil'),lider:$('#ps_lider',bg).checked,notas:$('#ps_notas',bg).value.trim(),atualizado_em:new Date().toISOString()};
+    const b=$('#ps_ok',bg);b.disabled=true;const r=id?await sb.from('hub_cliente_pessoas').update(row).eq('id',id):await sb.from('hub_cliente_pessoas').insert(Object.assign({cliente_id:c.id,criado_por:S.me.id},row));
+    if(r.error){b.disabled=false;return toast('Não deu para salvar: '+r.error.message,{erro:true});}fecharModal(bg);toast(id?'Cadastro atualizado':'Pessoa adicionada');cliPessoas(c,pe);};
+  if(!id){const n=$('#ps_nome',bg);if(n)n.focus();}}
+
+// ---------- páginas e documentos do cliente, dentro da aba Arquivos ----------
+AX['arq-pags']=()=>{A.pasta='#pags';arqRender();};
+async function pagsRender(c,el){el.innerHTML='<div class="arqs-g"><aside class="pastas"><a class="pa" data-x="arq-pasta" data-id="*"><span class="pa-i">'+IC.arquivos+'</span><span class="pa-n">Todos os arquivos</span></a><a class="pa on"><span class="pa-i">'+IC.page+'</span><span class="pa-n">Páginas e documentos</span></a></aside><div class="arq-main"><div class="arq-h"><div class="grow"><b>Páginas e documentos</b><span class="soft small pg-sub"> · atas, escopos, pesquisas e materiais escritos deste cliente</span></div><button class="btn btn-soft" onclick="abrirPagina(\''+c.pagina_id+'\')">'+IC.open+'Abrir a página do cliente</button></div><div id="pags_l"><div class="carregando"><span class="spin"></span></div></div></div></div>';
+  const [pg,ps]=await Promise.all([sb.from('hub_paginas').select('id,parent_id,base_id,tipo,titulo,icone,atualizado_em').eq('cliente_id',c.id).eq('arquivada',false),sb.from('hub_cliente_pessoas').select('pagina_id').eq('cliente_id',c.id)]);
+  const box=$('#pags_l');if(!box||A.cid!==c.id||A.pasta!=='#pags')return;const L=pg.data||[];const fora=new Set((ps.data||[]).map(x=>x.pagina_id).filter(Boolean));const basesP=new Set(L.filter(p=>fora.has(p.id)&&p.base_id).map(p=>p.base_id));L.forEach(p=>{if(p.base_id&&basesP.has(p.base_id))fora.add(p.id);});
+  const filhos={};L.forEach(p=>{const k=p.parent_id||p.base_id;(filhos[k]=filhos[k]||[]).push(p);});const out=[];let nPess=0;
+  const anda=(id,n)=>{(filhos[id]||[]).slice().sort((a,b)=>(a.titulo||'').localeCompare(b.titulo||'','pt',{numeric:true})).forEach(p=>{if(fora.has(p.id)){nPess++;return;}
+    if(p.tipo==='base'){const gen=!p.titulo||/^base de dados$/i.test(p.titulo.trim());if(!gen&&(filhos[p.id]||[]).some(x=>!fora.has(x.id)))out.push({p,n,grupo:true});anda(p.id,gen?n:n+1);return;}
+    out.push({p,n});anda(p.id,n+1);});};
+  anda(c.pagina_id,0);
+  box.innerHTML=(out.length?'<div class="pgs">'+out.map(x=>x.grupo?'<div class="pg-g" style="padding-left:'+(12+x.n*20)+'px">'+esc(x.p.titulo)+'</div>':'<a class="pg" style="padding-left:'+(12+x.n*20)+'px" onclick="abrirPagina(\''+x.p.id+'\')"><span class="pg-i">'+(x.p.icone&&x.p.icone.length<=4?esc(x.p.icone):IC.page)+'</span><span class="pg-t">'+esc(x.p.titulo||'Sem título')+'</span><span class="pg-d">'+(x.p.atualizado_em?fmtDia(String(x.p.atualizado_em).slice(0,10)):'')+'</span></a>').join('')+'</div>':'<div class="arq-vz">'+IC.page+'<b>Nenhuma página escrita ainda</b><span>As atas e documentos deste cliente aparecem aqui.</span></div>')+
+    (nPess?'<div class="small soft" style="margin-top:12px">As fichas individuais dos colaboradores estão na aba <a class="lk" data-x="ir" data-r="c" data-id="'+c.id+'" data-e="pessoas">Pessoas</a>.</div>':'');}
 
 
 /* ===================== configurações: membros, Google Drive, aparência ===================== */

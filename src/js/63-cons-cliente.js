@@ -1,6 +1,6 @@
 const cliPagLk=c=>'<a class="pg-lk" onclick="abrirPagina(\''+c.pagina_id+'\')"><span class="ti">'+IC.page+'</span><span>Páginas de '+esc(c.nome)+'</span></a>';
 /* ===================== consultoria: a página de um cliente ===================== */
-const ABAS_CLI=[['geral','Visão geral'],['visitas','Visitas'],['acoes','Ações'],['arquivos','Arquivos'],['plano','Plano'],['resultados','Resultados'],['portal','Portal'],['cadastro','Cadastro']];
+const ABAS_CLI=[['geral','Visão geral'],['visitas','Visitas'],['acoes','Ações'],['pessoas','Pessoas'],['arquivos','Arquivos'],['plano','Plano'],['resultados','Resultados'],['portal','Portal'],['cadastro','Cadastro']];
 async function cliSalvar(id,patch){const c=cCli(id);if(c)Object.assign(c,patch);const {data,error}=await sb.from('hub_clientes').update(patch).eq('id',id).select().single();if(error){toast('Não deu para salvar: '+error.message,{erro:true});return null;}if(c)Object.assign(c,data);return data;}
 function secao(t,corpo,extra){return '<section class="sec"><div class="sec-h"><h2>'+t+'</h2>'+(extra||'')+'</div>'+corpo+'</section>';}
 const cliRota=()=>S.rota&&S.rota.tipo==='c'?S.rota.id:null;
@@ -10,7 +10,7 @@ async function viewCliente(manter){C.view=viewCliente;const id=S.rota.id;const a
   const s=cSaude(c);const pe=cPodeEditar(c);const desde=c.inicio?'desde '+MESES_C[dObj(c.inicio).getMonth()]+' de '+dObj(c.inicio).getFullYear():'';
   const p=planoPct(c);const tkA=tkDe(c.id).filter(t=>tkAberta(t)&&!t.rascunho);const atr=s.atL+s.atC;const nVis=visDe(c.id).length;const irA=e=>'data-x="ir" data-r="c" data-id="'+c.id+'" data-e="'+e+'"';
   const stat=(l,v,sub,cls,x)=>'<a class="cst '+(cls||'')+'" '+(x||'')+'><span>'+l+'</span><b>'+v+'</b><i>'+sub+'</i></a>';
-  const TAB_IC={geral:IC.painel,visitas:IC.visita,acoes:IC.tarefa,arquivos:IC.folder,plano:IC.fase,resultados:IC.status,portal:IC.portal,cadastro:IC.gear};const TAB_N={visitas:nVis,acoes:tkA.length};
+  const TAB_IC={geral:IC.painel,visitas:IC.visita,acoes:IC.tarefa,pessoas:IC.pessoas,arquivos:IC.folder,plano:IC.fase,resultados:IC.status,portal:IC.portal,cadastro:IC.gear};const TAB_N={visitas:nVis,acoes:tkA.length};
   const head='<div class="chero"><div class="cli-h">'+cliIcone(c,'xl')+'<div class="cli-hm"><h1>'+esc(c.nome)+'</h1><div class="cli-meta"><span class="tag st '+ST_CLI[c.status][1]+'"><i></i>'+ST_CLI[c.status][0]+'</span>'+saudePill(s)+'<span>'+esc([c.segmento,c.cidade,desde,cliVig(c)].filter(Boolean).join(' · '))+'</span></div></div>'+
     '<div class="cx-acts">'+avEquipe(c.id,4)+(pe?'<button class="btn btn-primary" data-x="vis-nova" data-id="'+c.id+'">'+IC.plus+'Visita</button>':'')+'<button class="ic-btn" data-x="cli-menu" data-id="'+c.id+'" title="Mais">'+IC.dots+'</button></div></div>'+
     '<div class="csts">'+stat('Última visita',s.ult?fmtHa(s.ult.data):'Nenhuma',s.ult?fmtDia(s.ult.data):'ainda não registrada','',irA('visitas'))+
@@ -20,7 +20,7 @@ async function viewCliente(manter){C.view=viewCliente;const id=S.rota.id;const a
     '<div class="tabs">'+ABAS_CLI.map(a=>'<button class="'+(a[0]===aba?'on':'')+'" data-x="ir" data-r="c" data-id="'+c.id+'" data-e="'+a[0]+'">'+(TAB_IC[a[0]]||'')+'<span>'+a[1]+'</span>'+(TAB_N[a[0]]?'<i>'+TAB_N[a[0]]+'</i>':'')+'</button>').join('')+'</div></div>';
   const corpo=aba==='geral'?cliGeral(c,s,pe):aba==='visitas'?cliVisitas(c,pe):aba==='acoes'?cliAcoes(c,pe):aba==='plano'?cliPlano(c,pe):aba==='resultados'?cliResultados(c,pe):aba==='cadastro'?cliCadastro(c,pe):'<div id="cli_async"><div class="carregando"><span class="spin"></span></div></div>';
   cTela(cr0.concat([{t:c.nome}]),c.nome,head+'<div id="cli_body" class="aba-'+aba+'">'+corpo+'</div>',{manter});
-  if(aba==='geral'){cliTimeline(c.id);cliPassosExtra(c,pe);}else if(aba==='portal')cliPortal(c,pe);else if(aba==='arquivos')cliArquivos(c,pe);}
+  if(aba==='geral'){cliTimeline(c.id);cliPassosExtra(c,pe);}else if(aba==='portal')cliPortal(c,pe);else if(aba==='arquivos')cliArquivos(c,pe);else if(aba==='pessoas')cliPessoas(c,pe);}
 AX['cli-menu']=(id,el)=>{const c=cCli(id);if(!c)return;const it=[{t:'Ver como o cliente vê',ico:IC.eye,f:()=>portalPrevia(id)},{t:'Abrir a pasta no Google Drive',ico:IC.folder,f:async()=>{try{const j=await fn('/cliente/pasta',{cliente_id:id,caminho:''});window.open(j.link,'_blank');}catch(e){toast(e.message,{erro:true});}}}];
   if(c.pagina_id&&S.byId[c.pagina_id])it.push({t:'Abrir as páginas deste cliente',ico:IC.page,f:()=>abrirPagina(c.pagina_id)});
   it.push({t:'Copiar link desta tela',ico:IC.link,f:()=>copiar(location.origin+location.pathname+'#c/'+id,'Link copiado')});menu(el,it,{alinhar:'dir'});};
