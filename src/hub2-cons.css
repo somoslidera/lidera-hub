@@ -237,3 +237,5 @@ body.modo-portal{overflow:auto;height:auto;background:#F6F5F2}html:has(body.modo
   .pt-main{padding:20px 14px 96px}.pt-hero h1{font-size:24px}.pt-sec{padding:14px 15px 12px}
 }
 #vis_topo{flex-basis:100%;margin-top:2px}
+
+.pastas .pa-pg{margin-top:10px;padding-top:12px;border-top:1px solid var(--line);border-radius:0;color:var(--ink-2)}
