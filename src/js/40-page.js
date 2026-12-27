@@ -4,8 +4,9 @@ async function roteador(){popFechar();const h=location.hash.replace(/^#/,'');con
   if(S.portal)return portalRota();
   if(tipo==='entrar'&&id){history.replaceState(null,'',location.pathname+'#painel');return roteador();}
   if(PEEK)await peekFechar();
+  if(S.pagina&&S.dirty&&!PEEK)await salvarAgora();
   if(V.sujo)relSalvarAgora();if(V.rec)try{V.rec.stop();}catch(e){}
-  S.rota={tipo:tipo||'painel',id:id||null,extra:extra||null};sbToggle(false);const t=S.rota.tipo;uiRota(t);if(t!=='v')C.view=null;
+  S.rota={tipo:tipo||'painel',id:id||null,extra:extra||null};sbToggle(false);const t=S.rota.tipo;uiRota(t);if(t!=='v')C.view=null;if(t!=='p')S.dirty=false;
   if(t==='p'&&id)abrirPaginaView(id);
   else if(t==='config')viewConfig(extra||id);
   else if(t==='lixeira')viewLixeira();
@@ -87,30 +88,35 @@ function paginaElemento(p,opts){opts=opts||{};const wrap=document.createElement(
   const pg=$('.page',wrap);pg.addEventListener('click',e=>{if(e.target!==pg||p.tipo==='base'||!pe)return;const ed=S.editor;if(!ed||S.editorPaginaId!==p.id)return;try{const n=ed.blocks.getBlocksCount();const ult=n?ed.blocks.getBlockByIndex(n-1):null;if(!ult||ult.name!=='paragraph'||!ult.isEmpty)ed.blocks.insert('paragraph',{text:''},{},n,true);ed.caret.setToLastBlock('end');}catch(x){}});
   return wrap;}
 async function focarEditor(){const ed=S.editor;if(!ed)return;try{await ed.isReady;if(!ed.blocks.getBlocksCount())ed.blocks.insert('paragraph',{text:''},{},0,true);else ed.caret.setToFirstBlock('start');ed.focus(false);}catch(e){}}
-function capaStyle(c){if(!c||String(c).startsWith('pendente:'))return '';if(c.startsWith('grad:'))return 'background:'+c.slice(5);if(c.startsWith('drive:'))return 'background-image:url('+arqUrl(c.slice(6),'thumb','w1600')+')';return 'background-image:url('+esc(c)+')';}
+function capaStyle(c){c=String(c||'');if(!c||c.startsWith('pendente:'))return '';
+  if(c.startsWith('grad:')){const g=c.slice(5);return /^(#[0-9a-fA-F]{3,8}|linear-gradient\([#0-9a-zA-Z,.% ]{1,120}\))$/.test(g)?'background:'+g:'';}
+  if(c.startsWith('drive:')){const d=c.slice(6);return /^[\w-]+$/.test(d)?'background-image:url('+arqUrl(d,'thumb','w1600')+')':'';}
+  const u=urlSegura(c).replace(/["\\\s]/g,x=>'%'+x.charCodeAt(0).toString(16).toUpperCase().padStart(2,'0'));return /^https?:/.test(u)?'background-image:url(&quot;'+esc(u)+'&quot;)':'';}
 const GRADS=['#E3E2E0','#FDECC8','#FADEC9','#FFE2DD','#F5E0E9','#E8DEEE','#D3E5EF','#DBEDDB','linear-gradient(135deg,#1D3573,#4567A8)','linear-gradient(135deg,#A48A57,#E3CFA1)','linear-gradient(135deg,#0f2027,#203a43,#2c5364)','linear-gradient(135deg,#f6d365,#fda085)','linear-gradient(135deg,#a1c4fd,#c2e9fb)','linear-gradient(135deg,#d4fc79,#96e6a1)','linear-gradient(135deg,#fbc2eb,#a6c1ee)','linear-gradient(135deg,#37352F,#787774)'];
 function capaMenu(anchor){const html='<div class="plbl">Cor e gradiente</div><div class="cores">'+GRADS.map(g=>'<div class="c" style="background:'+g+';width:32px;height:24px" data-g="'+g+'"></div>').join('')+'</div><div class="psep"></div><div class="pi" id="cp_up"><span class="ico">'+IC.upload+'</span><span>Enviar imagem</span><span class="sub">Drive</span></div><div class="pi" id="cp_url"><span class="ico">'+IC.link+'</span><span>Usar link de imagem</span></div>'+(S.pagina.capa?'<div class="pi danger" id="cp_rm"><span class="ico">'+IC.x+'</span><span>Remover capa</span></div>':'');
   const el=pop(anchor,html);$$('.c',el).forEach(c=>c.onclick=()=>{popFechar();setCapa('grad:'+c.dataset.g);});
-  $('#cp_up',el).onclick=()=>{popFechar();escolherArquivos(async fs=>{const a=await uploadArquivo(fs[0],S.pagina.id);if(a)setCapa('drive:'+a.drive_id);},'image/*');};
-  $('#cp_url',el).onclick=async()=>{popFechar();const u=await perguntar('Link da imagem de capa','',{ph:'https://…'});if(u)setCapa(u.trim());};
+  $('#cp_up',el).onclick=()=>{popFechar();const pid=S.pagina.id;escolherArquivos(async fs=>{const a=await uploadArquivo(fs[0],pid);if(!a)return;if(S.pagina&&S.pagina.id===pid)setCapa('drive:'+a.drive_id);else atualizarPagina(pid,{capa:'drive:'+a.drive_id});},'image/*');};
+  $('#cp_url',el).onclick=async()=>{popFechar();const u=await perguntar('Link da imagem de capa','',{ph:'https://…'});if(!u)return;const x=urlSegura(u);if(!/^https?:/.test(x))return toast('Use um link de imagem que comece com https://',{erro:true});setCapa(x);};
   const rm=$('#cp_rm',el);if(rm)rm.onclick=()=>{popFechar();setCapa(null);};}
-async function setCapa(c){const id=S.pagina.id;await atualizarPagina(id,{capa:c});if(PEEK)peekRedesenhar();else mostrarPagina(S.pagina,true);}
-async function setIcone(e){const id=S.pagina.id;await atualizarPagina(id,{icone:e});if(PEEK)peekRedesenhar();else mostrarPagina(S.pagina,true);}
+async function setCapa(c){const id=S.pagina.id;await salvarAgora();await atualizarPagina(id,{capa:c});if(!S.pagina||S.pagina.id!==id)return;if(PEEK)peekRedesenhar();else mostrarPagina(S.pagina,true);}
+async function setIcone(e){const id=S.pagina.id;await salvarAgora();await atualizarPagina(id,{icone:e});if(!S.pagina||S.pagina.id!==id)return;if(PEEK)peekRedesenhar();else mostrarPagina(S.pagina,true);}
 async function abrirPastaDrive(id){try{const j=await fn('/pasta',{pagina_id:id});window.open(j.link,'_blank');}catch(e){toast(e.message,{erro:true});}}
 
 // ---------- salvar ----------
 const agendarSalvar=debounce(()=>salvarAgora(),900);
-async function salvarAgora(){if(!S.pagina||!S.dirty||!podeEditar())return;const p=S.pagina;S.saving=true;saveStatus('Salvando…');
-  try{let conteudo=p.conteudo;if(S.editor&&S.editorPaginaId===p.id){try{conteudo=await S.editor.save();}catch(e){}}
-    const texto=textoPlano(conteudo,p.props,p.esquema);
+async function salvarAgora(){if(S.salvando){try{await S.salvando;}catch(e){}}if(!S.pagina||!S.dirty||!podeEditar())return;const pr=salvarJa();S.salvando=pr;try{await pr;}finally{if(S.salvando===pr)S.salvando=null;}}
+async function salvarJa(){const p=S.pagina;S.saving=true;S.dirty=false;saveStatus('Salvando…');let conteudo=p.conteudo;
+  try{if(S.editor&&S.editorPaginaId===p.id){try{conteudo=await S.editor.save();}catch(e){}}
+    const texto=textoPlano(conteudo,p.props,p.esquema||(p._base&&p._base.esquema));
     const patch={titulo:p.titulo||'',conteudo,texto,props:p.props||{}};if(p.tipo==='base'){patch.esquema=p.esquema;patch.visoes=p.visoes;}
     const {data,error}=await sb.from('hub_paginas').update(patch).eq('id',p.id).select('atualizado_em').maybeSingle();if(error)throw error;
-    p.conteudo=conteudo;if(data&&data.atualizado_em)p.atualizado_em=data.atualizado_em;S.dirty=false;saveStatus('');
+    if(!data)throw new Error('você não tem mais permissão para editar esta página, ou ela foi excluída');
+    p.conteudo=conteudo;if(data.atualizado_em)p.atualizado_em=data.atualizado_em;if(!S.dirty)saveStatus('');
     const n=S.byId[p.id];if(n){n.atualizado_em=p.atualizado_em;if(n.titulo!==p.titulo){n.titulo=p.titulo;renderTree();}}
     localStorage.removeItem('hub_bkp_'+p.id);
-  }catch(e){saveStatus('Não salvou',true);try{localStorage.setItem('hub_bkp_'+p.id,JSON.stringify({titulo:p.titulo,conteudo:p.conteudo,em:Date.now()}));}catch(x){}toast('Não deu para salvar: '+(e.message||e),{erro:true});}
+  }catch(e){if(S.pagina===p)S.dirty=true;saveStatus('Não salvou',true);try{localStorage.setItem('hub_bkp_'+p.id,JSON.stringify({titulo:p.titulo,conteudo,em:Date.now()}));}catch(x){}toast('Não deu para salvar: '+(e.message||e),{erro:true,ms:6000});}
   S.saving=false;}
-window.addEventListener('beforeunload',e=>{if(S.dirty){salvarAgora();e.preventDefault();e.returnValue='';}});
+window.addEventListener('beforeunload',e=>{if((S.dirty&&S.pagina)||S.saving){salvarAgora();e.preventDefault();e.returnValue='';}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)salvarAgora();});
 setInterval(()=>{if(S.pagina&&!S.dirty&&!S.saving&&!PEEK)saveStatus('');},60000);
 
@@ -137,13 +143,18 @@ function viewInicio(){destruirEditor();S.pagina=null;renderTopActions();document
 // ---------- lixeira ----------
 async function viewLixeira(){destruirEditor();S.pagina=null;renderTopActions();setCrumbs([{t:'Lixeira',go:'lixeira',ico:IC.trash}]);document.title='Lixeira · Hub';
   const {data}=await sb.from('hub_paginas').select('id,titulo,icone,tipo,parent_id,base_id,atualizado_em').eq('arquivada',true).order('atualizado_em',{ascending:false}).limit(300);
+  if(!S.rota||S.rota.tipo!=='lixeira')return;
   $('#content').innerHTML='<div class="cfg entra"><h1>Lixeira</h1><div class="card"><p>Páginas movidas para a lixeira ficam aqui. Você pode restaurar ou excluir de vez (isso remove também as subpáginas).</p></div><div class="lst">'+((data||[]).length?data.map(p=>'<div class="it"><span class="bi" style="font-size:18px;display:flex;width:22px;justify-content:center;color:var(--muted)">'+iconeDe(p)+'</span><div class="grow"><div class="nm">'+esc(p.titulo||'Sem título')+'</div><div class="em">'+esc(fmtRel(p.atualizado_em))+'</div></div>'+(podeEditar()?'<button class="btn btn-sm btn-ghost" onclick="restaurar(\''+p.id+'\')">Restaurar</button><button class="btn btn-sm btn-danger" style="margin-left:6px" onclick="apagarDeVez(\''+p.id+'\')">Excluir</button>':'')+'</div>').join(''):'<div class="vazio-box">A lixeira está vazia.</div>')+'</div></div>';}
-async function restaurar(id){await sb.from('hub_paginas').update({arquivada:false}).eq('id',id);const n=S.byId[id];if(n){n.arquivada=false;renderTree();}toast('Página restaurada');viewLixeira();}
+async function restaurar(id){const r0=await sb.from('hub_paginas').select('id,parent_id,base_id').eq('id',id).maybeSingle();const p=r0.data;if(!p)return toast('Esta página não existe mais.',{erro:true});const patch={arquivada:false};let msg='Página restaurada';
+  if(p.base_id){const b=S.byId[p.base_id];if(b&&b.arquivada)return toast('Restaure primeiro a base "'+tituloDe(b)+'", que também está na lixeira.',{erro:true,ms:6000});}
+  else if(ancestrais(id).some(a=>a.arquivada)){patch.parent_id=null;msg='Página restaurada na raiz, porque a página de cima continua na lixeira.';}
+  const {error}=await sb.from('hub_paginas').update(patch).eq('id',id);if(error)return toast('Não deu para restaurar: '+error.message,{erro:true});
+  const n=S.byId[id];if(n){n.arquivada=false;if('parent_id' in patch)n.parent_id=null;renderTree();}toast(msg,{ms:5000});viewLixeira();}
 async function apagarDeVez(id){if(!await confirmar('Excluir de vez','Isso apaga a página, as subpáginas e o histórico. Os arquivos continuam no Google Drive. Não dá para desfazer.',{danger:true,ok:'Excluir'}))return;await sb.from('hub_paginas').delete().eq('id',id);delete S.cache[id];S.tree=S.tree.filter(x=>x.id!==id);indexarArvore();renderTree();toast('Página excluída');viewLixeira();}
 
 // ---------- busca ----------
 function buscaAbrir(){if($('.busca'))return;let sel=0,res=[];const bg=modal('<div class="busca-in"><span class="ico">'+IC.search+'</span><input id="bq" placeholder="Buscar cliente ou página…" autocomplete="off"></div><div class="busca-res" id="bres"></div>',{cls:'busca'});
-  const linha=(r,i,trecho)=>'<div class="br'+(i===sel?' sel':'')+'" data-id="'+r.id+'"'+(r._cli?' data-cli="1"':'')+'><span class="bi">'+(r._cli?cliIcone(r._cli,'sm'):iconeDe(r))+'</span><div class="grow" style="min-width:0"><div class="bt">'+esc(r.titulo||'Sem título')+'</div>'+(r._cli?'<div class="bp">Cliente'+(r._cli.cidade?' · '+esc(r._cli.cidade):'')+'</div>':(caminhoDe(r)?'<div class="bp">'+esc(caminhoDe(r))+'</div>':''))+(trecho?'<div class="bs">'+trecho.replace(/<(?!\/?b>)[^>]*>/g,'')+'</div>':'')+'</div></div>';
+  const linha=(r,i,trecho)=>'<div class="br'+(i===sel?' sel':'')+'" data-id="'+r.id+'"'+(r._cli?' data-cli="1"':'')+'><span class="bi">'+(r._cli?cliIcone(r._cli,'sm'):iconeDe(r))+'</span><div class="grow" style="min-width:0"><div class="bt">'+esc(r.titulo||'Sem título')+'</div>'+(r._cli?'<div class="bp">Cliente'+(r._cli.cidade?' · '+esc(r._cli.cidade):'')+'</div>':(caminhoDe(r)?'<div class="bp">'+esc(caminhoDe(r))+'</div>':''))+(trecho?'<div class="bs">'+esc(trecho).replace(/&lt;(\/?)b&gt;/g,'<$1b>')+'</div>':'')+'</div></div>';
   const render=()=>{const el=$('#bres',bg);const q=$('#bq',bg).value.trim();
     if(!q){const rec=S.recentes.map(id=>S.byId[id]).filter(Boolean).slice(0,8);res=rec;el.innerHTML=rec.length?'<div class="busca-lbl">Recentes</div>'+rec.map((n,i)=>linha(n,i)).join(''):'<div class="vazio-box">Digite para buscar clientes e páginas.</div>';}
     else el.innerHTML=res.length?res.map((r,i)=>linha(r,i,r.trecho)).join(''):'<div class="vazio-box">Nenhum resultado.</div>';

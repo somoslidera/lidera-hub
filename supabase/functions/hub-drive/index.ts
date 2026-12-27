@@ -59,7 +59,7 @@ async function quem(req: Request, tokenQuery?: string | null): Promise<Quem | nu
   }
   if (tokenQuery) {
     const v = await verificar(tokenQuery);
-    if (v) return { uid: v.uid, email: "", papel: "leitor" };
+    if (v) return v.uid.startsWith("p:") ? { uid: v.uid, email: "", papel: "leitor" } : await papelDe(v.uid, "");
   }
   return null;
 }
@@ -98,18 +98,46 @@ async function quemPortal(req: Request, clienteId?: string) {
   if (!data?.user) return null;
   let qy = admin.from("hub_cliente_acessos").select("*").eq("user_id", data.user.id).eq("ativo", true);
   if (clienteId && /^[0-9a-f-]{36}$/i.test(clienteId)) qy = qy.eq("cliente_id", clienteId);
-  const { data: l } = await qy.order("ultimo_acesso", { ascending: false, nullsFirst: false }).limit(1);
-  return l?.[0] || null;
+  const { data: l } = await qy.order("ultimo_acesso", { ascending: false, nullsFirst: false }).limit(20);
+  for (const a of l || []) {
+    const { data: c } = await admin.from("hub_clientes").select("arquivado").eq("id", a.cliente_id).maybeSingle();
+    if (c && !c.arquivado) return a;
+  }
+  return null;
 }
 async function portalPodeArquivo(acessoId: string, driveId: string) {
   const { data: a } = await admin.from("hub_cliente_acessos").select("id,cliente_id,nivel,ativo").eq("id", acessoId).maybeSingle();
   if (!a || !a.ativo) return false;
   const { data: f } = await admin.from("hub_arquivos").select("cliente_id,portal,tarefa_id").eq("drive_id", driveId).maybeSingle();
   if (!f || f.cliente_id !== a.cliente_id || !f.portal) return false;
+  const { data: c } = await admin.from("hub_clientes").select("arquivado").eq("id", a.cliente_id).maybeSingle();
+  if (!c || c.arquivado) return false;
   if (a.nivel === "gestor") return true;
   if (!f.tarefa_id) return false;
   const { data: t } = await admin.from("hub_tarefas").select("resp_acesso").eq("id", f.tarefa_id).maybeSingle();
   return !!t && t.resp_acesso === a.id;
+}
+async function consultorPodeArquivo(q: Quem, driveId: string) {
+  const { data: f } = await admin.from("hub_arquivos").select("cliente_id,pagina_id").eq("drive_id", driveId).maybeSingle();
+  if (!f) return false;
+  if (f.cliente_id) return await naEquipe(q.uid, f.cliente_id);
+  return !!f.pagina_id && (await podePag(q, f.pagina_id));
+}
+// a entrada sem senha só vale para conta criada pelo portal, que não é da equipe nem usuária do Flow
+async function contaSoDoPortal(uid: string): Promise<{ email: string } | null> {
+  const { data } = await admin.auth.admin.getUserById(uid);
+  const u = data?.user;
+  if (!u || !u.email || u.user_metadata?.portal_hub !== true) return null;
+  const { data: m } = await admin.from("hub_membros").select("user_id").eq("user_id", uid).maybeSingle();
+  if (m) return null;
+  const { data: p } = await admin.from("perfis").select("papel,org_id").eq("id", uid).maybeSingle();
+  if (p && (p.org_id || p.papel === "admin" || p.papel === "consultor")) return null;
+  return { email: u.email };
+}
+const adminDoFlow = async (uid: string) => (await admin.from("perfis").select("papel").eq("id", uid).maybeSingle()).data?.papel === "admin";
+async function contaDoFlow(uid: string) {
+  const { data: p } = await admin.from("perfis").select("papel,org_id").eq("id", uid).maybeSingle();
+  return !!p && (!!p.org_id || p.papel === "admin" || p.papel === "consultor");
 }
 function chaveNova() {
   const b = crypto.getRandomValues(new Uint8Array(24));
@@ -134,8 +162,10 @@ async function verificar(t: string) {
   let corpo = "";
   try { corpo = atob(b); } catch { return null; }
   if ((await hmac(corpo)) !== sig) return null;
-  const [uid, exp] = corpo.split(".");
-  if (+exp < Date.now() / 1000) return null;
+  const i = corpo.lastIndexOf(".");
+  const uid = corpo.slice(0, i), exp = Number(corpo.slice(i + 1));
+  if (i < 1 || !Number.isFinite(exp) || exp < Date.now() / 1000) return null;
+  if (!/^(p:)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(uid)) return null;
   return { uid };
 }
 
@@ -197,6 +227,7 @@ async function pastaDaPagina(paginaId: string): Promise<string> {
   if (p.drive_pasta) {
     const ok = await gapi(`files/${p.drive_pasta}?fields=id,trashed`, {}, true);
     if (ok.ok) { const j = await ok.json(); if (!j.trashed) return p.drive_pasta; }
+    else if (ok.status !== 404) throw new Error("Google Drive não respondeu agora (" + ok.status + "). Tente de novo em instantes.");
   }
   const raiz = await pastaRaiz();
   const f = await gapi("files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: nomeSeguro(p.titulo), mimeType: "application/vnd.google-apps.folder", parents: [raiz] }) });
@@ -274,7 +305,8 @@ async function lerEnvio(req: Request) {
   return { b, nome: b.nome || "arquivo", mime: b.mime || "application/octet-stream", bytes };
 }
 async function gravarArquivo(f: Record<string, any>, pasta: string, linha: Record<string, unknown>, uid: string, tamanho: number) {
-  const { data: row } = await admin.from("hub_arquivos").upsert({ ...linha, drive_id: f.id, nome: f.name, mime: f.mimeType, tamanho: +(f.size || tamanho || 0), link: f.webViewLink || null, pasta_id: pasta, criado_por: uid }, { onConflict: "drive_id" }).select().single();
+  const { data: row, error: errG } = await admin.from("hub_arquivos").upsert({ ...linha, drive_id: f.id, nome: f.name, mime: f.mimeType, tamanho: +(f.size || tamanho || 0), link: f.webViewLink || null, pasta_id: pasta, criado_por: uid }, { onConflict: "drive_id" }).select().single();
+  if (errG || !row) throw new Error("O arquivo subiu para o Drive, mas não deu para registrar no Hub: " + (errG?.message || "sem resposta"));
   return { id: row?.id, drive_id: f.id, nome: f.name, mime: f.mimeType, tamanho: +(f.size || tamanho || 0), link: f.webViewLink, tem_thumb: !!f.thumbnailLink, caminho: row?.caminho || "", portal: !!row?.portal, cliente_id: row?.cliente_id || null, origem: row?.origem || "lidera", criado_em: row?.criado_em, tarefa_id: row?.tarefa_id || null };
 }
 async function abrirSessao(req: Request, pasta: string, nome: string, mime: string, tamanho: number) {
@@ -442,7 +474,7 @@ async function agSyncVisita(visitaId: string, soUser?: string): Promise<AgRes> {
       if (m && m.calendario_id === cal) {
         const r = await agApi(a, `${calUrl(cal)}/events/${m.evento_id}`, { method: "PUT", body: corpo });
         if (r.ok) { await admin.from("hub_agenda_eventos").update({ marca, atualizado_em: new Date().toISOString() }).eq("visita_id", visitaId).eq("user_id", uid); res.atualizados++; res.quem.push(uid); continue; }
-        if (![400, 403, 404, 410].includes(r.status)) throw new Error(agErro(r)); // evento apagado no Google: cria outro
+        if (![404, 410].includes(r.status)) throw new Error(agErro(r)); // só evento apagado no Google vira evento novo
       }
       let r = await agApi(a, `${calUrl(cal)}/events`, { method: "POST", body: corpo });
       if (r.status === 404) { cal = await agCalendario(a, true); r = await agApi(a, `${calUrl(cal)}/events`, { method: "POST", body: corpo }); } // a pessoa apagou a agenda: cria outra
@@ -565,6 +597,7 @@ Deno.serve(async (req) => {
       const sz = (url.searchParams.get("sz") || "w1200").replace(/[^a-z0-9]/gi, "");
       if (!/^[\w-]+$/.test(id)) return erro("id inválido");
       if (q.uid.startsWith("p:") && !(await portalPodeArquivo(q.uid.slice(2), id))) return erro("Não autorizado.", 403);
+      if (q.papel === "consultor" && !(await consultorPodeArquivo(q, id))) return erro("Não autorizado.", 403);
       if (modo === "thumb") {
         const meta = await gapi(`files/${id}?fields=thumbnailLink,mimeType,name`);
         if (!meta.thumbnailLink) return erro("Sem miniatura.", 404);
@@ -574,9 +607,17 @@ Deno.serve(async (req) => {
         return new Response(r.body, { headers: { ...CORS, "Content-Type": r.headers.get("content-type") || "image/jpeg", "Cache-Control": "private, max-age=86400" } });
       }
       const meta = await gapi(`files/${id}?fields=name,mimeType,size`);
-      const r = await gapi(`files/${id}?alt=media`, {}, true);
-      if (!r.ok) return erro("Arquivo indisponível.", 404);
+      const faixa = req.headers.get("Range") || "";
+      const r = await gapi(`files/${id}?alt=media`, faixa ? { headers: { Range: faixa } } : {}, true);
+      if (!r.ok) return erro("Arquivo indisponível.", r.status === 416 ? 416 : 404);
       const h: Record<string, string> = { ...CORS, "Content-Type": meta.mimeType || "application/octet-stream", "Cache-Control": "private, max-age=3600", "Accept-Ranges": "bytes" };
+      if (r.status === 206) {
+        const cr = r.headers.get("content-range"), cl = r.headers.get("content-length");
+        if (cr) h["Content-Range"] = cr;
+        if (cl) h["Content-Length"] = cl;
+        h["Content-Disposition"] = `${modo === "download" ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(meta.name || "arquivo")}`;
+        return new Response(r.body, { status: 206, headers: h });
+      }
       if (meta.size) h["Content-Length"] = String(meta.size);
       h["Content-Disposition"] = `${modo === "download" ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(meta.name || "arquivo")}`;
       return new Response(r.body, { headers: h });
@@ -591,10 +632,13 @@ Deno.serve(async (req) => {
       const { data: a } = await admin.from("hub_cliente_acessos").select("id,email,nome,ativo,chave_expira,conta_propria,user_id,cliente_id").eq("chave", chave).maybeSingle();
       if (!a || !a.ativo) return erro("Este link não vale mais. Peça um novo ao seu consultor.", 403);
       if (a.chave_expira && new Date(a.chave_expira).getTime() < Date.now()) return erro("Este link venceu. Peça um novo ao seu consultor.", 403);
-      if (!a.conta_propria || !a.user_id) return json({ ok: true, precisa_senha: true, email: a.email, nome: a.nome });
-      const { data: g, error } = await admin.auth.admin.generateLink({ type: "magiclink", email: a.email });
+      const { data: cl } = await admin.from("hub_clientes").select("arquivado").eq("id", a.cliente_id).maybeSingle();
+      if (!cl || cl.arquivado) return erro("Este link não vale mais. Peça um novo ao seu consultor.", 403);
+      const conta = a.conta_propria && a.user_id ? await contaSoDoPortal(a.user_id) : null;
+      if (!conta) return json({ ok: true, precisa_senha: true, email: a.email, nome: a.nome });
+      const { data: g, error } = await admin.auth.admin.generateLink({ type: "magiclink", email: conta.email });
       if (error || !g?.properties?.hashed_token) return erro("Não deu para abrir o acesso agora. Tente de novo.", 500);
-      return json({ ok: true, email: a.email, nome: a.nome, token_hash: g.properties.hashed_token, cliente_id: a.cliente_id });
+      return json({ ok: true, email: conta.email, nome: a.nome, token_hash: g.properties.hashed_token, cliente_id: a.cliente_id });
     }
     if (rota.startsWith("/portal/")) {
       if (rota === "/portal/token") {
@@ -604,6 +648,8 @@ Deno.serve(async (req) => {
         return json(await assinar("p:" + a.id));
       }
       if (rota === "/portal/upload") {
+        if (!(await quemPortal(req))) return erro("Não autorizado.", 401);
+        if (+(req.headers.get("content-length") || 0) > 9 * 1024 * 1024) return erro("Arquivo grande demais para este envio.");
         const env = await lerEnvio(req);
         if (!env) return erro("Arquivo ausente.");
         const a = await quemPortal(req, String(env.b.cliente_id || ""));
@@ -621,6 +667,7 @@ Deno.serve(async (req) => {
         const a = await quemPortal(req, b.cliente_id);
         if (!a) return erro("Não autorizado.", 401);
         if (!b.nome) return erro("nome é obrigatório.");
+        if (!(+b.tamanho > 0)) return erro("Informe o tamanho do arquivo.");
         if (+b.tamanho > 300 * 1024 * 1024) return erro("O limite por arquivo é 300 MB.");
         const d = await destinoPortal(a, b);
         if (typeof d === "string") return erro(d, 403);
@@ -635,6 +682,7 @@ Deno.serve(async (req) => {
         if (typeof d === "string") return erro(d, 403);
         const f = await gapi(`files/${b.drive_id}?fields=id,name,mimeType,size,webViewLink,thumbnailLink,parents`);
         if (!(f.parents || []).includes(d.pasta)) return erro("Arquivo fora da pasta do cliente.", 403);
+        if (+(f.size || 0) > 300 * 1024 * 1024) { await gapi(`files/${b.drive_id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trashed: true }) }, true); return erro("O limite por arquivo é 300 MB.", 400); }
         const arquivo = await gravarArquivo(f, d.pasta, d.linha, a.user_id, 0);
         await admin.from("hub_atividade").insert({ cliente_id: a.cliente_id, tipo: "arquivo_cliente", ref: arquivo.id, texto: arquivo.nome, por: a.user_id, por_nome: a.nome, lado: "cliente" });
         return json({ ok: true, arquivo });
@@ -680,7 +728,11 @@ Deno.serve(async (req) => {
         const { data: a } = await admin.from("hub_agenda_google").select("*").eq("user_id", q.uid).maybeSingle();
         if (a) {
           if (b.apagar && a.calendario_id) { try { await agApi(a, calUrl(a.calendario_id), { method: "DELETE" }); } catch { /* agenda já não existe ou acesso caiu */ } }
-          try { await fetch("https://oauth2.googleapis.com/revoke", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: a.refresh_token }) }); } catch { /* segue */ }
+          const drv = ((await cfg("google")) || {}).email || "";
+          const { count: outras } = await admin.from("hub_agenda_google").select("user_id", { count: "exact", head: true }).eq("email", a.email || "").neq("user_id", q.uid);
+          const mesma = !!a.email && (String(a.email).toLowerCase() === String(drv).toLowerCase() || (outras || 0) > 0);
+          // revogar tira a autorização da conta Google inteira para este app; se o Drive do Hub usa a mesma conta, ele cairia junto
+          if (!mesma) { try { await fetch("https://oauth2.googleapis.com/revoke", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: a.refresh_token }) }); } catch { /* segue */ } }
         }
         await admin.from("hub_agenda_eventos").delete().eq("user_id", q.uid);
         await admin.from("hub_agenda_google").delete().eq("user_id", q.uid);
@@ -714,16 +766,13 @@ Deno.serve(async (req) => {
     if (rota === "/upload/concluir") {
       const b = await req.json();
       if (!/^[\w-]+$/.test(b.drive_id || "")) return erro("drive_id inválido");
+      const d = await destino(q, b.cliente_id ? b : { ...b, pasta_id: b.pasta_id || b.pasta });
+      if (typeof d === "string") return erro(d, 403);
+      const { data: ja } = await admin.from("hub_arquivos").select("cliente_id,pagina_id").eq("drive_id", b.drive_id).maybeSingle();
+      if (ja && (ja.cliente_id !== (d.linha.cliente_id || null) || ja.pagina_id !== (d.linha.pagina_id || null))) return erro("Esse arquivo já pertence a outro lugar do Hub.", 403);
       const f = await gapi(`files/${b.drive_id}?fields=id,name,mimeType,size,webViewLink,thumbnailLink,parents`);
-      let linha: Record<string, unknown>;
-      if (b.cliente_id) {
-        if (!(await podeCli(q, b.cliente_id))) return erro("Sem permissão neste cliente.", 403);
-        linha = { pagina_id: null, cliente_id: b.cliente_id, caminho: limpaCaminho(b.caminho), portal: sim(b.portal), tarefa_id: b.tarefa_id || null, origem: "lidera" };
-      } else {
-        if (!(await podePag(q, b.pagina_id || ""))) return erro("Sem permissão.", 403);
-        linha = { pagina_id: b.pagina_id || null };
-      }
-      return json({ ok: true, arquivo: await gravarArquivo(f, b.pasta || (f.parents || [])[0] || "", linha, q.uid, 0) });
+      if (!(f.parents || []).includes(d.pasta)) return erro("Arquivo fora da pasta de destino.", 403);
+      return json({ ok: true, arquivo: await gravarArquivo(f, d.pasta, d.linha, q.uid, 0) });
     }
     if (rota === "/apagar") {
       const { drive_id } = await req.json();
@@ -731,7 +780,8 @@ Deno.serve(async (req) => {
       const { data: linha } = await admin.from("hub_arquivos").select("cliente_id,pagina_id").eq("drive_id", drive_id).maybeSingle();
       const pode = linha?.cliente_id ? await podeCli(q, linha.cliente_id) : (linha?.pagina_id ? await podePag(q, linha.pagina_id) : edita(q));
       if (!pode) return erro("Sem permissão.", 403);
-      await gapi(`files/${drive_id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trashed: true }) });
+      const rg = await gapi(`files/${drive_id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trashed: true }) }, true);
+      if (!rg.ok && rg.status !== 404) { const j = await rg.json().catch(() => ({})); return erro("Google Drive: " + (j.error?.message || rg.status), 502); }
       await admin.from("hub_arquivos").delete().eq("drive_id", drive_id);
       return json({ ok: true });
     }
@@ -767,9 +817,11 @@ Deno.serve(async (req) => {
       let contaPropria = true, jaExistia = false;
       if (uid) {
         jaExistia = true;
-        const { data: p } = await admin.from("perfis").select("papel,org_id").eq("id", uid).maybeSingle();
-        const { data: m } = await admin.from("hub_membros").select("user_id").eq("user_id", uid).maybeSingle();
-        if (m || (p && (p.org_id || p.papel === "admin" || p.papel === "consultor"))) contaPropria = false; // já usa o Flow ou o Hub: entra com a senha que já tem
+        if (!(await contaSoDoPortal(uid))) contaPropria = false; // já usa o Flow ou o Hub: entra com a senha que já tem
+        else {
+          const { data: outros } = await admin.from("hub_cliente_acessos").select("cliente_id").eq("user_id", uid).neq("cliente_id", b.cliente_id);
+          for (const o of outros || []) if (!(await podeCli(q, o.cliente_id))) { contaPropria = false; break; } // pessoa de outro cliente, que quem cria não atende
+        }
       } else {
         const { data, error } = await admin.auth.admin.createUser({ email: em, password: chaveNova() + "aA1!", email_confirm: true, user_metadata: { nome, portal_hub: true } });
         if (error || !data.user) return erro("Não deu para criar o acesso: " + (error?.message || ""), 400);
@@ -824,9 +876,15 @@ Deno.serve(async (req) => {
       const em = String(email).toLowerCase().trim();
       // já existe no Auth? (membro do Flow, por exemplo) → mantém a senha, a não ser que peçam para trocar
       let uid = "";
-      const { data: lista } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-      const ja = lista?.users?.find((u) => (u.email || "").toLowerCase() === em);
-      if (ja) { uid = ja.id; if (trocar_senha && senha && senha.length >= 6) await admin.auth.admin.updateUserById(uid, { password: senha }); }
+      const { data: jaId } = await admin.rpc("hub_uid_por_email", { p_email: em });
+      const ja = jaId ? { id: String(jaId) } : null;
+      if (ja) {
+        uid = ja.id;
+        if (trocar_senha && senha && senha.length >= 6) {
+          if ((await contaDoFlow(uid)) && !(await adminDoFlow(q.uid))) return erro("Essa pessoa já usa o Flow. A senha dela só é trocada por um administrador do Flow ou por ela mesma, em Esqueci minha senha.", 403);
+          await admin.auth.admin.updateUserById(uid, { password: senha });
+        }
+      }
       else {
         if (!senha || senha.length < 6) return erro("Senha com ao menos 6 caracteres.");
         const { data, error } = await admin.auth.admin.createUser({ email: em, password: senha, email_confirm: true, user_metadata: { nome } });
@@ -839,10 +897,12 @@ Deno.serve(async (req) => {
     if (rota === "/membro/remover") {
       if (q.papel !== "admin") return erro("Só administradores.", 403);
       const { user_id, apagar_conta } = await req.json();
+      if (!/^[0-9a-f-]{36}$/i.test(user_id || "")) return erro("user_id inválido");
+      const { data: era } = await admin.from("hub_membros").select("user_id").eq("user_id", user_id).maybeSingle();
       await admin.from("hub_membros").delete().eq("user_id", user_id);
-      if (apagar_conta) {
-        const { data: p } = await admin.from("perfis").select("papel,org_id").eq("id", user_id).maybeSingle();
-        if (!p || (!p.org_id && p.papel !== "admin" && p.papel !== "consultor")) await admin.auth.admin.deleteUser(user_id);
+      if (apagar_conta && era) { // só apaga a conta de quem era membro do Hub, não usa o Flow e não tem acesso de portal
+        const { count: ac } = await admin.from("hub_cliente_acessos").select("id", { count: "exact", head: true }).eq("user_id", user_id);
+        if (!(await contaDoFlow(user_id)) && !ac) await admin.auth.admin.deleteUser(user_id);
       }
       return json({ ok: true });
     }
@@ -850,6 +910,10 @@ Deno.serve(async (req) => {
       if (q.papel !== "admin") return erro("Só administradores.", 403);
       const { user_id, senha } = await req.json();
       if (!senha || senha.length < 6) return erro("Senha com ao menos 6 caracteres.");
+      if (!/^[0-9a-f-]{36}$/i.test(user_id || "")) return erro("user_id inválido");
+      const { data: alvo } = await admin.from("hub_membros").select("user_id").eq("user_id", user_id).maybeSingle();
+      if (!alvo) return erro("Essa pessoa não é membro do Hub.", 403);
+      if ((await contaDoFlow(user_id)) && !(await adminDoFlow(q.uid))) return erro("Essa pessoa também usa o Flow. A senha dela só é trocada por um administrador do Flow ou por ela mesma, em Esqueci minha senha.", 403);
       const { error } = await admin.auth.admin.updateUserById(user_id, { password: senha });
       if (error) return erro(error.message, 400);
       return json({ ok: true });

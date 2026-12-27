@@ -53,7 +53,8 @@ function pop(anchor,html,opts){opts=opts||{};popFechar();const el=document.creat
   const w=el.offsetWidth,h=el.offsetHeight;let x=opts.alinhar==='dir'?r.right-w:r.left,y=r.bottom+4;
   if(x+w>window.innerWidth-8)x=window.innerWidth-w-8;if(x<8)x=8;if(y+h>window.innerHeight-8)y=Math.max(8,r.top-h-4);
   el.style.left=x+'px';el.style.top=y+'px';
-  const h1=e=>{if(!el.contains(e.target)&&!(opts.manter&&anchor.contains&&anchor.contains(e.target))){popFechar();opts.onFechar&&opts.onFechar();}};
+  const h1=e=>{if(el.contains(e.target))return;const naAncora=opts.manter&&anchor.contains&&anchor.contains(e.target);popFechar();opts.onFechar&&opts.onFechar();
+    if(naAncora&&anchor.isConnected){const engole=ev=>{ev.stopImmediatePropagation();ev.preventDefault();};anchor.addEventListener('click',engole,{capture:true,once:true});setTimeout(()=>anchor.removeEventListener('click',engole,{capture:true}),500);}};
   const k=e=>{if(e.key==='Escape'){popFechar();opts.onFechar&&opts.onFechar();}};
   setTimeout(()=>{document.addEventListener('mousedown',h1,true);document.addEventListener('keydown',k,true);},0);
   POP={el,h:h1,k};const inp=el.querySelector('input,textarea');if(inp&&!opts.semFoco)setTimeout(()=>inp.focus(),30);return el;}
@@ -63,7 +64,7 @@ function menu(anchor,itens,opts){const html=itens.map(it=>it==='-'?'<div class="
 // ---- modais ----
 function modal(html,opts){opts=opts||{};const bg=document.createElement('div');bg.className='modal-bg'+(opts.cls?' '+opts.cls:'');bg.innerHTML='<div class="modal'+(opts.lg?' lg':'')+'">'+html+'</div>';$('#modais').appendChild(bg);
   bg.addEventListener('mousedown',e=>{if(e.target===bg&&!opts.fixo){fecharModal(bg);opts.onFechar&&opts.onFechar();}});
-  const k=e=>{if(e.key==='Escape'&&!POP){fecharModal(bg);opts.onFechar&&opts.onFechar();}};document.addEventListener('keydown',k);bg._k=k;
+  const k=e=>{if(e.key==='Escape'&&!POP&&!opts.fixo&&bg===$('#modais').lastElementChild){fecharModal(bg);opts.onFechar&&opts.onFechar();}};document.addEventListener('keydown',k);bg._k=k;
   const inp=bg.querySelector('input:not([type=hidden]),textarea');if(inp&&!opts.semFoco)setTimeout(()=>inp.focus(),40);return bg;}
 function fecharModal(bg){if(!bg)bg=$('#modais').lastElementChild;if(!bg)return;document.removeEventListener('keydown',bg._k);bg.remove();}
 function confirmar(titulo,texto,opts){opts=opts||{};return new Promise(res=>{const bg=modal('<div class="modal-h">'+esc(titulo)+'</div><div class="modal-b"><p style="font-size:14px;color:var(--muted);line-height:1.5">'+esc(texto)+'</p></div><div class="modal-f"><button class="btn btn-ghost" id="c_nao">Cancelar</button><button class="btn '+(opts.danger?'btn-danger':'btn-primary')+'" id="c_sim">'+esc(opts.ok||'Confirmar')+'</button></div>',{onFechar:()=>res(false)});$('#c_nao',bg).onclick=()=>{fecharModal(bg);res(false);};$('#c_sim',bg).onclick=()=>{fecharModal(bg);res(true);};setTimeout(()=>$('#c_sim',bg).focus(),30);});}
@@ -92,7 +93,14 @@ function wsMenu(anchor){const t=localStorage.getItem('hub_tema')||'auto';const p
 // ---- Edge Function ----
 async function fn(rota,body,opts){opts=opts||{};const s=(await sb.auth.getSession()).data.session;const h={'apikey':SUPA_ANON,'Authorization':'Bearer '+(s?s.access_token:'')};let b=body;if(!(body instanceof FormData)){h['Content-Type']='application/json';b=JSON.stringify(body||{});}
   const r=await fetch(FN_URL+rota,{method:'POST',headers:h,body:b});let j={};try{j=await r.json();}catch(e){}if(!r.ok){throw new Error(j.erro||('Erro '+r.status));}return j;}
+// a API devolve no máximo 1000 linhas por pedido: junta as páginas até acabar (f devolve a consulta já ordenada)
+// só links http(s), mailto e tel entram em src/href: barra javascript:, data: e texto que escaparia do atributo
+function urlSegura(u){u=String(u==null?'':u).trim();if(!u)return '';try{const x=new URL(u,location.href);return ['https:','http:','mailto:','tel:'].includes(x.protocol)?x.href:'';}catch(e){return '';}}
+// número digitado à brasileira (1.500,00) vira número; texto que não é número mantém o valor anterior
+function numBR(s,ant){s=String(s==null?'':s).trim().replace(/^R\$\s*/,'').replace(/[\s%]/g,'');if(s==='')return null;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^-?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=+s;return isFinite(n)?n:(ant==null?null:ant);}
+async function sbTudo(f,teto){const out=[];for(let i=0;i<(teto||20000);i+=1000){const r=await f().range(i,i+999);if(r.error)return {data:null,error:r.error};out.push(...(r.data||[]));if((r.data||[]).length<1000)break;}return {data:out,error:null};}
 async function arqToken(){if(S.arqToken&&S.arqExp>Date.now()/1000+600)return S.arqToken;try{const j=await fn('/token');S.arqToken=j.t;S.arqExp=j.exp;}catch(e){S.arqToken=null;}return S.arqToken;}
+setInterval(()=>{if(S.me&&!S.portal&&S.arqToken)arqToken();},300000);
 function arqUrl(driveId,modo,sz){return FN_URL+'/arquivo?id='+encodeURIComponent(driveId)+'&modo='+(modo||'view')+(sz?'&sz='+sz:'')+(S.arqToken?'&t='+S.arqToken:'');}
 
 // ---- ícones ----

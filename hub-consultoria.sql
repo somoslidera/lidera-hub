@@ -222,6 +222,8 @@ create or replace function hub_cli_vincular_pagina(p_cliente uuid, p_pagina uuid
 declare antiga uuid;
 begin
   if not hub_cli_edita(p_cliente) then raise exception 'Sem permissão.'; end if;
+  -- consultor só liga página que já é do cliente; página geral ou de outro cliente, só admin e editor
+  if p_pagina is not null and not hub_edita() and not exists (select 1 from hub_paginas where id = p_pagina and cliente_id = p_cliente) then raise exception 'Sem permissão para usar essa página.'; end if;
   select pagina_id into antiga from hub_clientes where id = p_cliente;
   perform set_config('hub.sem_touch', '1', true);
   if antiga is not null and antiga is distinct from p_pagina then
@@ -330,7 +332,8 @@ drop policy if exists hub_cli_equipe_all on hub_cliente_equipe;
 create policy hub_cli_equipe_all on hub_cliente_equipe for all using (hub_edita()) with check (hub_edita());
 
 drop policy if exists hub_cli_acessos_sel on hub_cliente_acessos;
-create policy hub_cli_acessos_sel on hub_cliente_acessos for select using (hub_cli_pode(cliente_id));
+-- só quem edita o cliente lê os acessos: a chave do link pessoal não fica ao alcance de quem só consulta
+create policy hub_cli_acessos_sel on hub_cliente_acessos for select using (hub_cli_edita(cliente_id));
 drop policy if exists hub_cli_acessos_upd on hub_cliente_acessos;
 create policy hub_cli_acessos_upd on hub_cliente_acessos for update using (hub_cli_edita(cliente_id)) with check (hub_cli_edita(cliente_id));
 drop policy if exists hub_cli_acessos_del on hub_cliente_acessos;
@@ -416,7 +419,7 @@ begin
     'previa', p_previa,
     'eu', v_eu,
     'clientes', v_lista,
-    'cliente', jsonb_build_object('id', c.id, 'nome', c.nome, 'icone', c.icone, 'objetivo', c.objetivo,
+    'cliente', jsonb_build_object('id', c.id, 'nome', c.nome, 'icone', c.icone, 'objetivo', case when v_gestor then c.objetivo else '' end,
        'plano', case when v_gestor and c.plano_portal then c.plano else '[]'::jsonb end,
        'pastas', (select coalesce(jsonb_agg(p), '[]'::jsonb) from jsonb_array_elements(c.pastas) p where coalesce((p->>'portal')::boolean, false)),
        'indicadores', case when v_gestor then (select coalesce(jsonb_agg(i), '[]'::jsonb) from jsonb_array_elements(case when jsonb_typeof(c.dados->'indicadores') = 'array' then c.dados->'indicadores' else '[]'::jsonb end) i where coalesce((i->>'portal')::boolean, false)) else '[]'::jsonb end),
@@ -435,7 +438,7 @@ begin
     'relatorios', case when v_gestor then (select coalesce(jsonb_agg(jsonb_build_object('id', v.id, 'data', v.data, 'tipo', v.tipo, 'modelo', v.modelo, 'titulo', v.titulo, 'foco', v.foco, 'publicado_em', v.publicado_em, 'conteudo', v.publicado) order by v.data desc, v.publicado_em desc), '[]'::jsonb)
         from hub_visitas v where v.cliente_id = c.id and v.relatorio_status = 'publicado' and v.publicado is not null) else '[]'::jsonb end,
     'visitas', (select coalesce(jsonb_agg(jsonb_build_object('id', v.id, 'data', v.data, 'hora', v.hora, 'tipo', v.tipo, 'titulo', v.titulo, 'local', v.local, 'pauta', v.pauta) order by v.data, v.hora), '[]'::jsonb)
-        from hub_visitas v where v.cliente_id = c.id and v.status = 'agendada' and v.data >= current_date and v_gestor),
+        from hub_visitas v where v.cliente_id = c.id and v.status = 'agendada' and v.data >= (now() at time zone 'America/Sao_Paulo')::date and v_gestor),
     'arquivos', case when v_gestor then (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'drive_id', f.drive_id, 'nome', f.nome, 'mime', f.mime, 'tamanho', f.tamanho, 'caminho', f.caminho, 'origem', f.origem, 'criado_em', f.criado_em, 'enviado_por', f.enviado_por) order by f.criado_em desc), '[]'::jsonb)
         from hub_arquivos f where f.cliente_id = c.id and f.portal) else '[]'::jsonb end
   );
@@ -447,8 +450,9 @@ declare t hub_tarefas; a hub_cliente_acessos;
 begin
   select * into t from hub_tarefas where id = p_id and portal and not rascunho;
   if t.id is null then raise exception 'Tarefa não encontrada.'; end if;
-  select * into a from hub_cliente_acessos where user_id = auth.uid() and cliente_id = t.cliente_id and ativo limit 1;
+  select x.* into a from hub_cliente_acessos x join hub_clientes k on k.id = x.cliente_id where x.user_id = auth.uid() and x.cliente_id = t.cliente_id and x.ativo and not k.arquivado limit 1;
   if a.id is null then raise exception 'Sem acesso.'; end if;
+  if t.status = 'cancelada' then raise exception 'Essa ação foi cancelada.'; end if;
   if t.lado <> 'cliente' then raise exception 'Essa ação está com a Lidera.'; end if;
   if a.nivel <> 'gestor' and t.resp_acesso is distinct from a.id then raise exception 'Sem acesso.'; end if;
   if p_status not in ('a_fazer','andamento','concluida') then raise exception 'Situação inválida.'; end if;
@@ -462,7 +466,7 @@ begin
   if coalesce(btrim(p_texto), '') = '' then raise exception 'Escreva o comentário.'; end if;
   select * into t from hub_tarefas where id = p_id and portal and not rascunho;
   if t.id is null then raise exception 'Tarefa não encontrada.'; end if;
-  select * into a from hub_cliente_acessos where user_id = auth.uid() and cliente_id = t.cliente_id and ativo limit 1;
+  select x.* into a from hub_cliente_acessos x join hub_clientes k on k.id = x.cliente_id where x.user_id = auth.uid() and x.cliente_id = t.cliente_id and x.ativo and not k.arquivado limit 1;
   if a.id is null then raise exception 'Sem acesso.'; end if;
   if a.nivel <> 'gestor' and t.resp_acesso is distinct from a.id then raise exception 'Sem acesso.'; end if;
   insert into hub_tarefa_notas(tarefa_id, autor_user, autor_nome, lado, texto) values (p_id, auth.uid(), a.nome, 'cliente', left(btrim(p_texto), 4000));
@@ -488,6 +492,9 @@ revoke all on function hub_portal_tarefa(uuid, text) from anon;
 revoke all on function hub_portal_nota(uuid, text) from anon;
 
 grant select, insert, update, delete on hub_clientes, hub_cliente_equipe, hub_cliente_acessos, hub_visitas, hub_tarefas, hub_tarefa_notas, hub_atividade to authenticated;
+-- nos acessos do portal, a tela só altera estes campos; e-mail, conta, chave e validade só mudam pela função do servidor
+revoke insert, update on hub_cliente_acessos from authenticated;
+grant update (nome, telefone, cargo, nivel, ativo) on hub_cliente_acessos to authenticated;
 grant usage, select on sequence hub_tarefa_notas_id_seq, hub_atividade_id_seq to authenticated;
 revoke all on hub_clientes, hub_cliente_equipe, hub_cliente_acessos, hub_visitas, hub_tarefas, hub_tarefa_notas, hub_atividade from anon;
 

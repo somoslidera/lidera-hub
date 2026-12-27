@@ -178,9 +178,9 @@ body.dark .lado.lidera{background:rgba(120,150,230,.18);color:#A9BDF0}body.dark 
   .rp-sec h2,.rp h3{break-after:avoid}.rp-dest,.rp li{break-inside:avoid}.rp p{orphans:3;widows:3}
 }
 /* ===== portal do cliente (sempre claro, com a marca da Lidera) ===== */
-.pt,.pt-auth{--bg:#FFFFFF;--card:#FFFFFF;--pop:#FFFFFF;--ink:#26272B;--ink-2:#55565C;--muted:#74757B;--soft:#9A9BA1;--faint:rgba(38,39,43,.28);--line:rgba(38,39,43,.09);--line-2:rgba(38,39,43,.16);--hover:rgba(38,39,43,.05);--active:rgba(38,39,43,.09);--fill:rgba(244,243,240,.7);--blue:#1D3573;--blue-h:#16295A;--green:#3F8E63;--green-bg:rgba(63,142,99,.12);--red:#D9483F;--amber:#C7731A;color:var(--ink)}
+div.pt,.pt-auth{--bg:#FFFFFF;--card:#FFFFFF;--pop:#FFFFFF;--ink:#26272B;--ink-2:#55565C;--muted:#74757B;--soft:#9A9BA1;--faint:rgba(38,39,43,.28);--line:rgba(38,39,43,.09);--line-2:rgba(38,39,43,.16);--hover:rgba(38,39,43,.05);--active:rgba(38,39,43,.09);--fill:rgba(244,243,240,.7);--blue:#1D3573;--blue-h:#16295A;--green:#3F8E63;--green-bg:rgba(63,142,99,.12);--red:#D9483F;--amber:#C7731A;color:var(--ink)}
 body.modo-portal{overflow:auto;height:auto;background:#F6F5F2}html:has(body.modo-portal){height:auto;background:#F6F5F2}
-.pt{min-height:100vh;background:#F6F5F2;font-size:15px}
+div.pt{min-height:100vh;background:#F6F5F2;font-size:15px}
 .pt-top{position:sticky;top:0;z-index:60;background:#fff;box-shadow:var(--line) 0 1px 0}
 .pt-in{max-width:760px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:12px}.pt-top>.pt-in{height:58px}
 .pt-logo{height:30px;width:auto;display:block}.pt-cli{font-size:14px;font-weight:600;color:var(--ink-2);padding-left:12px;border-left:1px solid var(--line-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pt-eu{border-radius:50%}

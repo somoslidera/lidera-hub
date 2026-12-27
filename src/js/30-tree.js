@@ -42,9 +42,9 @@ function menuPagina(anchor,id){const n=S.byId[id]||(S.pagina&&S.pagina.id===id?S
   menu(anchor,itens);}
 async function arquivarPagina(id){const n=S.byId[id];if(!n)return;await atualizarPagina(id,{arquivada:true});toast('"'+tituloDe(n)+'" foi para a lixeira',{acao:'Desfazer',onAcao:()=>atualizarPagina(id,{arquivada:false})});if(S.rota&&S.rota.tipo==='p'&&S.rota.id===id)go('inicio');}
 async function duplicarPagina(id){const {data:p}=await sb.from('hub_paginas').select('*').eq('id',id).single();if(!p)return;const copia=await novaPagina(p.parent_id,{titulo:(p.titulo||'Sem título')+' (cópia)',icone:p.icone,tipo:p.tipo,conteudo:p.conteudo,props:p.props,esquema:p.esquema,visoes:p.visoes,base_id:p.base_id,silencioso:true});
-  if(copia&&p.tipo==='base'){const {data:rows}=await sb.from('hub_paginas').select('*').eq('base_id',id);for(const r of (rows||[])){await sb.from('hub_paginas').insert({parent_id:copia.id,base_id:copia.id,tipo:'pagina',titulo:r.titulo,icone:r.icone,conteudo:r.conteudo,props:r.props,ordem:r.ordem});}}
+  if(copia&&p.tipo==='base'){const {data:rows}=await sb.from('hub_paginas').select('*').eq('base_id',id).eq('arquivada',false);for(const r of (rows||[])){await sb.from('hub_paginas').insert({parent_id:copia.id,base_id:copia.id,tipo:'pagina',titulo:r.titulo,icone:r.icone,conteudo:r.conteudo,props:r.props,ordem:r.ordem});}}
   if(copia)abrirPagina(copia.id);}
-function moverPaginaDialogo(id){const n=S.byId[id];const desc=new Set([id]);const marcar=pid=>filhosDe(pid).forEach(k=>{desc.add(k.id);marcar(k.id);});marcar(id);
+function moverPaginaDialogo(id){const n=S.byId[id];const desc=new Set([id]);const marcar=pid=>S.tree.filter(k=>k.parent_id===pid&&!desc.has(k.id)).forEach(k=>{desc.add(k.id);marcar(k.id);});marcar(id);
   const opcoes=[{id:'',t:'(raiz)'}].concat(S.tree.filter(x=>!desc.has(x.id)&&!x.arquivada&&!x.base_id).map(x=>({id:x.id,t:ancestrais(x.id).map(tituloDe).concat([tituloDe(x)]).join(' / ')})).sort((a,b)=>a.t.localeCompare(b.t,'pt')));
   const bg=modal('<div class="modal-h">Mover "'+esc(tituloDe(n))+'" para</div><div class="modal-b"><input class="input" id="mv_f" placeholder="Filtrar…"><div id="mv_l" style="max-height:50vh;overflow:auto;margin-top:8px"></div></div>');
   const render=q=>{$('#mv_l',bg).innerHTML=opcoes.filter(o=>!q||o.t.toLowerCase().includes(q)).slice(0,200).map(o=>'<div class="pi" data-id="'+o.id+'"><span class="ico">'+(o.id?iconeDe(S.byId[o.id]):IC.home)+'</span><span>'+esc(o.t)+'</span></div>').join('');$$('.pi',bg).forEach(d=>d.onclick=async()=>{fecharModal(bg);await atualizarPagina(id,{parent_id:d.dataset.id||null,ordem:Date.now()/1000});toast('Página movida');});};
@@ -60,10 +60,12 @@ document.addEventListener('drop',async e=>{if(!DRAG)return;const tn=e.target.clo
   const modo=tn.classList.contains('drop-before')?'antes':tn.classList.contains('drop-after')?'depois':'dentro';tn.classList.remove('drop-into','drop-before','drop-after');
   // não deixar mover para dentro de si mesma
   let a=S.byId[alvo],g=0;while(a&&g++<40){if(a.id===src)return toast('Não dá para mover uma página para dentro dela mesma.',{erro:true});a=S.byId[a.parent_id];}
-  const t=S.byId[alvo];let parent,ordem;
+  const t=S.byId[alvo];let parent,ordem,renum=null;
   if(modo==='dentro'){parent=alvo;const k=filhosDe(alvo);ordem=k.length?Math.max(...k.map(x=>x.ordem))+1:1;S.open[alvo]=true;}
-  else{parent=t.parent_id||null;const irm=filhosDe(parent).filter(x=>x.id!==src);const i=irm.findIndex(x=>x.id===alvo);const pos=modo==='antes'?i:i+1;const antes=irm[pos-1],depois=irm[pos];ordem=antes&&depois?(antes.ordem+depois.ordem)/2:antes?antes.ordem+1:depois?depois.ordem-1:1;}
-  const n=S.byId[src];n.parent_id=parent;n.ordem=ordem;renderTree();await sb.from('hub_paginas').update({parent_id:parent,ordem}).eq('id',src);});
+  else{parent=t.parent_id||null;const irm=filhosDe(parent).filter(x=>x.id!==src);const i=irm.findIndex(x=>x.id===alvo);const pos=modo==='antes'?i:i+1;const antes=irm[pos-1],depois=irm[pos];ordem=antes&&depois?(antes.ordem+depois.ordem)/2:antes?antes.ordem+1:depois?depois.ordem-1:1;if(antes&&depois&&!(antes.ordem<ordem&&ordem<depois.ordem)){renum=irm.slice();renum.splice(pos,0,S.byId[src]);}}
+  const n=S.byId[src];n.parent_id=parent;n.ordem=ordem;
+  if(renum){renum.forEach((x,i)=>{x.ordem=(i+1)*1000;});renderTree();await Promise.all(renum.map(x=>sb.from('hub_paginas').update(x.id===src?{parent_id:parent,ordem:x.ordem}:{ordem:x.ordem}).eq('id',x.id)));return;}
+  renderTree();await sb.from('hub_paginas').update({parent_id:parent,ordem}).eq('id',src);});
 
 // ---- realtime ----
 function assinarRealtime(){if(S.rt)return;S.rt=sb.channel('hub').on('postgres_changes',{event:'*',schema:'public',table:'hub_paginas'},p=>{

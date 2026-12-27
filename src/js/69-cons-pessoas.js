@@ -1,10 +1,10 @@
 // ===================== Pessoas do cliente (hub_cliente_pessoas) e páginas/documentos dentro do cliente =====================
 const PS={cid:null,l:[],docs:{},q:'',setor:''};
 async function cliPessoas(c,pe){const {data,error}=await sb.from('hub_cliente_pessoas').select('*').eq('cliente_id',c.id).order('nome');
-  if(cliRota()!==c.id)return;if(PS.cid!==c.id){PS.cid=c.id;PS.q='';PS.setor='';}PS.l=data||[];PS.docs={};
+  const aqui=()=>cliRota()===c.id&&S.rota.extra==='pessoas';if(!aqui())return;if(PS.cid!==c.id){PS.cid=c.id;PS.q='';PS.setor='';}PS.l=data||[];PS.docs={};
   const ids=PS.l.map(p=>p.pagina_id).filter(Boolean);
   if(ids.length){const r=await sb.from('hub_paginas').select('id,parent_id,titulo').in('parent_id',ids).eq('arquivada',false);(r.data||[]).forEach(d=>{(PS.docs[d.parent_id]=PS.docs[d.parent_id]||[]).push(d);});}
-  await arqToken();if(cliRota()!==c.id)return;psRender();if(error)toast(error.message,{erro:true});}
+  await arqToken();if(!aqui())return;psRender();if(error)toast(error.message,{erro:true});}
 function psFiltra(){const q=PS.q.trim().toLowerCase();return PS.l.filter(p=>(!PS.setor||p.setor===PS.setor)&&(!q||(p.nome+' '+p.cargo+' '+p.setor+' '+p.area+' '+p.perfil).toLowerCase().includes(q)));}
 function psLista(l){if(!l.length)return '<div class="vz" style="padding:18px 4px">Ninguém neste filtro.</div>';
   return '<div class="pss">'+l.map(p=>{const docs=PS.docs[p.pagina_id]||[];return '<a class="ps" data-x="ps-abrir" data-id="'+p.id+'">'+avatar(p.nome,'md')+'<div class="ps-m"><b>'+esc(p.nome)+(p.lider?'<span class="ps-ld" title="Liderança">'+IC.starOn+'</span>':'')+'</b><i>'+esc([p.cargo,p.setor].filter(Boolean).join(' · ')||'Cargo não informado')+'</i>'+

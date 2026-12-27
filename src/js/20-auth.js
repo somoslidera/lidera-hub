@@ -30,6 +30,8 @@ async function logout(){try{localStorage.removeItem('hub_chave');}catch(e){}awai
 
 async function afterAuth(){
   let user;try{user=(await sb.auth.getUser()).data.user;}catch(e){}
+  // falha passageira na conferência da conta não joga para a tela de login: usa a sessão guardada (o banco confere o acesso de qualquer forma)
+  if(!user){try{user=(await sb.auth.getSession()).data.session.user;}catch(e){}}
   if(!user){showLogin();return;}
   S.me={id:user.id,email:(user.email||'').toLowerCase(),nome:(user.user_metadata&&user.user_metadata.nome)||''};
   // papel: admin do Flow ou membro do Hub
@@ -46,9 +48,9 @@ async function afterAuth(){
   assinarRealtime();
 }
 async function carregarBase(){
-  const [tree,fav,mem]=await Promise.all([sb.rpc('hub_arvore'),sb.from('hub_favoritos').select('*').eq('user_id',S.me.id).order('ordem'),sb.from('hub_membros').select('*')]);
+  const [tree,fav,mem]=await Promise.all([sbTudo(()=>sb.rpc('hub_arvore').order('id')),sb.from('hub_favoritos').select('*').eq('user_id',S.me.id).order('ordem'),sb.from('hub_membros').select('*')]);
   S.tree=tree.data||[];indexarArvore();S.favoritos=fav.data||[];S.membros=mem.data||[];
   if(!S.membros.some(m=>m.user_id===S.me.id))S.membros.push({user_id:S.me.id,email:S.me.email,nome:S.me.nome,papel:S.papel});
-  renderTree();renderFavoritos();arqToken();if(S.papel&&S.papel!=='leitor')agCarregar();
+  renderTree();renderFavoritos();await arqToken();if(S.papel&&S.papel!=='leitor')agCarregar();
 }
 function nomeMembro(id){const m=S.membros.find(x=>x.user_id===id);return m?(m.nome||m.email):'';}

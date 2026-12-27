@@ -41,7 +41,7 @@ AX['ind-abrir']=id=>indModal(id);
 function indModal(iid,pre){const cid=cliRota();const c=cCli(cid);if(!c)return;const pe=cPodeEditar(c);
   const i=iid?indDe(c).find(x=>x.id===iid):Object.assign({id:uid(),nome:'',un:'pct',melhor:'menor',meta:null,portal:false,pts:{}},pre||{});if(!i)return;
   const d=pe?'':' disabled';const pts=indPts(i).reverse();if(pe&&!pts.some(p=>p.m===mesAtual()))pts.unshift({m:mesAtual(),v:''});
-  const anoH=new Date().getFullYear();const anos=[];for(let a=anoH+1;a>=anoH-6;a--)anos.push(a);
+  const anoH=new Date().getFullYear();const anos=[];for(let a=anoH+1;a>=anoH-6;a--)anos.push(a);pts.forEach(p=>{const a=+String(p.m).slice(0,4);if(a&&!anos.includes(a))anos.push(a);});anos.sort((x,y)=>y-x);
   const linha=p=>{const pa=p.m.split('-');return '<div class="ind-pt"><select class="input sm ip-m"'+d+'>'+MESES_C.map((m,k)=>'<option value="'+String(k+1).padStart(2,'0')+'"'+(+pa[1]===k+1?' selected':'')+'>'+m+'</option>').join('')+'</select><select class="input sm ip-a"'+d+'>'+anos.map(a=>'<option'+(+pa[0]===a?' selected':'')+'>'+a+'</option>').join('')+'</select><input class="input sm ip-v" type="number" step="any" inputmode="decimal" placeholder="valor" value="'+(p.v===''?'':p.v)+'"'+d+'>'+(pe?'<button class="ic-btn" data-ipx title="Remover">'+IC.x+'</button>':'')+'</div>';};
   const bg=modal('<div class="modal-h">'+(iid?'Indicador':'Novo indicador')+'</div><div class="modal-b">'+
     '<div class="field"><label>Nome</label><input class="input" id="in_nome" value="'+esc(i.nome)+'" placeholder="Ex.: Rotatividade"'+d+'></div>'+
@@ -66,7 +66,7 @@ function indModal(iid,pre){const cid=cliRota();const c=cCli(cid);if(!c)return;co
 function prepDados(v,c){const tk=C.tarefas.filter(t=>t.cliente_id===c.id&&!t.rascunho);
   const ult=visDe(c.id).filter(x=>x.id!==v.id&&x.status==='realizada'&&x.data<=v.data).sort((a,b)=>b.data.localeCompare(a.data))[0]||null;
   const ab=l=>tk.filter(t=>t.lado===l&&tkAberta(t)).length,at=l=>tk.filter(t=>t.lado===l&&tkAtrasada(t)).length;
-  const fe=ult?tk.filter(t=>t.status==='concluida'&&t.concluida_em&&String(t.concluida_em).slice(0,10)>=ult.data):[];
+  const fe=ult?tk.filter(t=>t.status==='concluida'&&t.concluida_em&&dISO(new Date(t.concluida_em))>=ult.data):[];
   const fase=(c.plano||[]).find(f=>(f.entregas||[]).some(e=>e.status!=='feito'))||null;const ents=fase?(fase.entregas||[]).filter(e=>e.status!=='feito'):[];
   return {ult,abC:ab('cliente'),abL:ab('lidera'),atC:at('cliente'),atL:at('lidera'),fe,fase,ents,inds:indDe(c).map(i=>({i,r:indRes(i)})).filter(x=>x.r.n)};}
 function visPrep(v,c,pe){const p=prepDados(v,c);const pl=(n,s,pp)=>n+' '+(n===1?s:pp);
@@ -123,7 +123,9 @@ function prospCard(cls,card){const l=cls.filter(c=>c.status==='prospecto');if(!l
   return card('Prospectos','<div class="cart">'+l.slice(0,6).map(c=>{const f=fnDe(c);const et=(FUNIL.find(x=>x[0]===f.etapa)||FUNIL[0])[1];
     return '<a class="cart-i" data-x="ir" data-r="c" data-id="'+c.id+'">'+cliIcone(c,'sm')+'<span class="cart-n2"><b>'+esc(c.nome)+'</b><i>'+esc(f.passo||'Sem próximo passo definido')+'</i></span>'+(f.data?'<span class="pz'+(f.data<h?' atr':'')+'">'+fmtDia(f.data)+'</span>':'')+'<span class="tag gray">'+et+'</span></a>';}).join('')+'</div>'+(l.length>6?'<div class="mais soft">e mais '+(l.length-6)+'</div>':''),'<a class="sec-l" data-x="ir-funil">funil</a>');}
 function entregaMesCard(ativos,vis,card){const m=mesAtual(),h=hoje();
-  const L=ativos.filter(c=>+c.cadencia_dias>0).map(c=>{const vv=vis.filter(v=>v.cliente_id===c.id&&v.data.slice(0,7)===m&&v.status!=='cancelada');const fe=vv.filter(v=>v.status==='realizada').length,ma=vv.filter(v=>v.status==='agendada'&&v.data>=h).length;const esp=Math.max(1,Math.round(30/c.cadencia_dias));return {c,fe,ma,esp,falta:Math.max(0,esp-fe-ma)};});
+  const L=ativos.filter(c=>+c.cadencia_dias>0).map(c=>{const vv=vis.filter(v=>v.cliente_id===c.id&&v.data.slice(0,7)===m&&v.status!=='cancelada');const fe=vv.filter(v=>v.status==='realizada').length,ma=vv.filter(v=>v.status==='agendada'&&v.data>=h).length;let esp=Math.max(1,Math.round(30/c.cadencia_dias));
+    if(+c.cadencia_dias>45){const ul=vis.filter(v=>v.cliente_id===c.id&&v.status==='realizada'&&v.data.slice(0,7)<m).map(v=>v.data).sort().pop();esp=(fe||ma||!ul||addDias(ul,+c.cadencia_dias).slice(0,7)<=m)?1:0;}
+    return {c,fe,ma,esp,falta:Math.max(0,esp-fe-ma)};}).filter(x=>x.esp||x.fe||x.ma);
   if(!L.some(x=>x.fe||x.ma))return '';L.sort((a,b)=>b.falta-a.falta||a.c.nome.localeCompare(b.c.nome,'pt'));
   const tot=L.reduce((n,x)=>n+x.esp,0),fe=L.reduce((n,x)=>n+Math.min(x.fe,x.esp),0);
   return card('Entrega do mês','<div class="ems">'+L.map(x=>{const n=Math.min(8,Math.max(x.esp,x.fe+x.ma));let dots='';for(let k=0;k<n;k++)dots+='<i class="'+(k<x.fe?'f':k<x.fe+x.ma?'m':'')+'"></i>';

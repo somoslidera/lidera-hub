@@ -4,7 +4,7 @@ const ptPrim=n=>String(n||'').trim().split(' ')[0];
 const ptAb=t=>t.status==='a_fazer'||t.status==='andamento';
 async function ptCarregar(){const {data,error}=await sb.rpc('hub_portal',{p_cliente:P.cid||null,p_previa:!!P.previa});if(error)throw new Error(error.message);return data;}
 async function ptToken(){if(P.previa)return arqToken();if(S.arqToken&&S.arqExp>Date.now()/1000+600)return;try{const j=await fn('/portal/token',{cliente_id:P.cid});S.arqToken=j.t;S.arqExp=j.exp;}catch(e){}}
-async function ptAtualizar(){try{const d=await ptCarregar();if(d&&!d.sem_acesso){P.d=d;ptRender(true);}}catch(e){}}
+async function ptAtualizar(){try{await ptToken();const d=await ptCarregar();if(d&&!d.sem_acesso){P.d=d;ptRender(true);}}catch(e){}}
 function ptSoPrevia(){if(P.previa){toast('Na prévia nada é alterado.');return true;}return false;}
 
 // ---- entrada ----
@@ -12,9 +12,9 @@ async function portalEntrar(d){S.portal=true;document.body.classList.remove('dar
   let h=$('#portal');if(!h){h=document.createElement('div');h.id='portal';h.className='pt';document.body.appendChild(h);}P.host=h;P.previa=false;P.d=d;P.cid=d.cliente.id;await ptToken();portalRota();
   if(!P.tm){P.tm=setInterval(()=>{if(!document.hidden&&!$('#modais').children.length)ptAtualizar();},90000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.portal&&!$('#modais').children.length)ptAtualizar();});}}
 function portalRota(){const [a,id]=location.hash.replace(/^#/,'').split('/');P.rid=a==='r'&&id?id:null;P.aba=['inicio','acoes','relatorios','arquivos'].includes(a)?a:(P.rid?'relatorios':'inicio');ptRender();window.scrollTo(0,0);}
-async function portalPrevia(cid){if(P.ov)return;P.previa=true;P.cid=cid;P.aba='inicio';P.rid=null;let d;try{d=await ptCarregar();await arqToken();}catch(e){P.previa=false;return toast(e.message,{erro:true});}P.d=d;
+async function portalPrevia(cid){if(P.ov||P.abrindo)return;P.abrindo=true;P.previa=true;P.cid=cid;P.aba='inicio';P.rid=null;let d;try{d=await ptCarregar();await arqToken();}catch(e){P.previa=false;P.abrindo=false;return toast(e.message,{erro:true});}P.abrindo=false;P.d=d;
   const ov=document.createElement('div');ov.className='pt-ov';ov.innerHTML='<div class="pt-ov-b"><span>'+IC.eye+'Prévia: é assim que '+esc(d.cliente.nome)+' vê o portal. Nada aqui é alterado.</span><button class="btn btn-sm" data-x="p-fechar">Fechar a prévia</button></div><div class="pt-ov-f"><div class="pt" id="portal_previa"></div></div>';document.body.appendChild(ov);P.ov=ov;P.host=$('#portal_previa');ptRender();}
-AX['p-fechar']=()=>{if(P.ov)P.ov.remove();P.ov=null;P.previa=false;P.host=null;P.d=null;};
+AX['p-fechar']=()=>{$$('.pt-ov').forEach(x=>x.parentNode&&x.parentNode.removeChild(x));P.ov=null;P.previa=false;P.host=null;P.d=null;};
 async function entrarPorLink(chave,quieto){const b=authBox();if(!quieto){b.style.display='flex';b.innerHTML='<div class="auth-card pt-auth"><img src="'+LOGO_LIDERA+'" alt="Lidera"><div class="carregando" style="padding:26px 0 10px"><span class="spin"></span></div><div class="muted" style="text-align:center;font-size:14px">Abrindo o seu acesso…</div></div>';}
   try{const r=await fetch(FN_URL+'/portal/entrar',{method:'POST',headers:{'apikey':SUPA_ANON,'Content-Type':'application/json'},body:JSON.stringify({chave})});let j={};try{j=await r.json();}catch(e){}if(!r.ok)throw new Error(j.erro||'Não deu para abrir o acesso.');
     history.replaceState(null,'',location.pathname+'#inicio');
@@ -40,7 +40,7 @@ function ptInicio(){const d=P.d,c=d.cliente;const g=d.eu.nivel==='gestor';const 
     ptIndic(c)+
     (lid.length?ptSec('O que está com a Lidera','<div class="ptks">'+lid.slice(0,4).map(ptLinha).join('')+'</div>',lid.length>4?todas:''):'')+
     (tot?ptSec('Plano de trabalho','<div class="prog"><div style="width:'+Math.round(fe/tot*100)+'%"></div></div><div class="prog-t"><b>'+fe+' de '+tot+'</b> entregas concluídas'+(fase?' · fase atual: '+esc(fase.nome):'')+'</div><div class="pt-fases">'+pl.map((f,i)=>{const es=f.entregas||[];const n=es.filter(e=>e.status==='feito').length;return '<details class="pt-fase"'+(f===fase?' open':'')+'><summary><span class="fase-n'+(es.length&&n===es.length?' ok':'')+'">'+(es.length&&n===es.length?IC.check:(i+1))+'</span><b>'+esc(f.nome)+'</b><i>'+esc(f.periodo||'')+'</i><span class="fase-c">'+n+'/'+es.length+'</span></summary>'+(f.objetivo?'<p>'+esc(f.objetivo)+'</p>':'')+'<ul>'+es.map(e=>'<li class="'+e.status+'"><i>'+(e.status==='feito'?IC.check:'')+'</i>'+esc(e.texto)+(e.status==='andamento'?'<span class="and">em andamento</span>':'')+'</li>').join('')+'</ul></details>';}).join('')+'</div>'):'')+
-    (c.objetivo?ptSec('O nosso objetivo','<p class="pt-obj">'+esc(c.objetivo)+'</p>'):'')+
+    (g&&c.objetivo?ptSec('O nosso objetivo','<p class="pt-obj">'+esc(c.objetivo)+'</p>'):'')+
     ((d.equipe||[]).length?ptSec('Sua equipe na Lidera','<div class="pt-eq">'+d.equipe.map(e=>'<span>'+avatar(e.nome,'md')+'<b>'+esc(e.nome)+'</b>'+(e.funcao==='responsavel'?'<i>responsável</i>':'')+'</span>').join('')+'</div>'):'');}
 function ptAcoes(){const d=P.d;const voce=d.tarefas.filter(t=>t.lado==='cliente'&&ptAb(t)),lid=d.tarefas.filter(t=>t.lado==='lidera'&&ptAb(t)),fe=d.tarefas.filter(t=>t.status==='concluida').sort((a,b)=>(b.concluida_em||'').localeCompare(a.concluida_em||''));
   const s=P.seg;const l=s==='lidera'?lid:s==='feitas'?fe:voce;const vz={voce:'Nenhuma ação em aberto com você.',lidera:'Nenhuma ação em aberto com a Lidera.',feitas:'Nenhuma ação concluída ainda.'}[s];

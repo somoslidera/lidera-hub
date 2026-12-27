@@ -116,11 +116,13 @@ function clienteNovo(){if(!podeGerir())return toast('Só administradores e edito
   $('#cn_ok',bg).onclick=async()=>{const nome=$('#cn_nome',bg).value.trim();if(!nome)return toast('Informe o nome do cliente.',{erro:true});const b=$('#cn_ok',bg);b.disabled=true;
     const row={nome,segmento:$('#cn_seg',bg).value.trim()||null,cidade:$('#cn_cid',bg).value.trim()||null,servico:$('#cn_serv',bg).value,status:$('#cn_st',bg).value,inicio:$('#cn_ini',bg).value||null,cadencia_dias:+$('#cn_cad',bg).value||15,plano:$('#cn_plano',bg).checked?planoModelo():[],criado_por:S.me.id};
     const {data,error}=await sb.from('hub_clientes').insert(row).select().single();if(error){b.disabled=false;return toast('Não deu para cadastrar: '+error.message,{erro:true});}
-    const eq=$$('.cn_eq:checked',bg).map((x,i)=>({cliente_id:data.id,user_id:x.value,funcao:i===0?'responsavel':'consultor'}));if(eq.length){const r=await sb.from('hub_cliente_equipe').insert(eq).select();if(!r.error)C.equipe.push(...r.data);}
+    const eq=$$('.cn_eq:checked',bg).map((x,i)=>({cliente_id:data.id,user_id:x.value,funcao:i===0?'responsavel':'consultor'}));if(eq.length){const r=await sb.from('hub_cliente_equipe').insert(eq).select();if(!r.error)C.equipe.push(...r.data);else toast('O cliente foi cadastrado, mas a equipe não foi gravada. Marque a equipe na aba Cadastro.',{erro:true,ms:8000});}
     C.clientes.push(data);fecharModal(bg);toast('Cliente cadastrado');go('c',data.id);};}
 
 // ---------- nova visita ----------
-function visitaNova(cid,pre){pre=pre||{};const cls=C.clientes.filter(c=>!c.arquivado&&cPodeEditar(c)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));if(!cls.length)return toast('Cadastre um cliente primeiro.',{erro:true});
+function visitaNova(cid,pre){pre=pre||{};const cls=C.clientes.filter(c=>!c.arquivado&&cPodeEditar(c)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
+  if(!cls.length)return toast(C.clientes.some(c=>!c.arquivado)?'Você só tem permissão de leitura.':'Cadastre um cliente primeiro.',{erro:true});
+  if(cid&&!cls.some(c=>c.id===cid)){const cx=cCli(cid);return toast(cx&&cx.arquivado?'Este cliente está arquivado. Traga de volta às listas para registrar visitas.':'Você não tem permissão para registrar visita neste cliente.',{erro:true,ms:6000});}
   const eqDe=id=>cEquipe(id).map(e=>e.user_id);
   const bg=modal('<div class="modal-h">'+(pre.agendar?'Agendar visita':'Nova visita')+'</div><div class="modal-b">'+
     '<div class="field"><label>Cliente</label><select class="input" id="vn_cli">'+cls.map(c=>'<option value="'+c.id+'"'+(c.id===cid?' selected':'')+'>'+esc(c.nome)+'</option>').join('')+'</select></div>'+
@@ -132,9 +134,10 @@ function visitaNova(cid,pre){pre=pre||{};const cls=C.clientes.filter(c=>!c.arqui
     '<div class="vn-st" id="vn_st"></div>'+
     '</div><div class="modal-f"><button class="btn btn-ghost" onclick="fecharModal()">Cancelar</button><button class="btn btn-primary" id="vn_ok">Salvar</button></div>',{semFoco:true});
   const cons=()=>{const id=$('#vn_cli',bg).value;const eq=eqDe(id);const lista=S.membros.filter(m=>eq.includes(m.user_id)||m.user_id===S.me.id);$('#vn_cons',bg).innerHTML=lista.map(m=>'<label class="chk"><input type="checkbox" class="vn_c" value="'+m.user_id+'"'+(m.user_id===S.me.id||lista.length===1?' checked':'')+'> '+esc(m.nome||m.email)+'</label>').join('');};
-  const st=()=>{const d=$('#vn_data',bg).value;const fut=d>hoje();$('#vn_st',bg).innerHTML=fut?IC.calendario+'<span>Fica na agenda como visita marcada. O cliente vê a data no portal.'+agDica($$('.vn_c:checked',bg).map(x=>x.value))+'</span>':IC.relatorio+'<span>Ao salvar, você já cai na tela para escrever o resumo e gerar o relatório.</span>';$('#vn_ok',bg).textContent=fut?'Agendar':'Salvar e escrever o resumo';};
-  let durMex=false;$('#vn_dur',bg).onchange=()=>{durMex=true;};$('#vn_cli',bg).onchange=()=>{cons();st();};$('#vn_cons',bg).onchange=st;$('#vn_data',bg).onchange=st;$('#vn_tipo',bg).onchange=e=>{$('#vn_foco_f',bg).style.display=e.target.value==='conversa'?'':'none';if(!durMex)$('#vn_dur',bg).value=AG_DUR[e.target.value]||60;};cons();st();
-  $('#vn_ok',bg).onclick=async()=>{const cli=$('#vn_cli',bg).value,data=$('#vn_data',bg).value;if(!data)return toast('Informe a data.',{erro:true});const tipo=$('#vn_tipo',bg).value;const fut=data>hoje();const b=$('#vn_ok',bg);b.disabled=true;
+  const ehFut=()=>{const d=$('#vn_data',bg).value,h=$('#vn_hora',bg).value;if(d>hoje())return true;if(d<hoje()||!h)return false;const a=new Date();return h>String(a.getHours()).padStart(2,'0')+':'+String(a.getMinutes()).padStart(2,'0');};
+  const st=()=>{const fut=ehFut();$('#vn_st',bg).innerHTML=fut?IC.calendario+'<span>Fica na agenda como visita marcada. O cliente vê a data no portal.'+agDica($$('.vn_c:checked',bg).map(x=>x.value))+'</span>':IC.relatorio+'<span>Ao salvar, você já cai na tela para escrever o resumo e gerar o relatório.</span>';$('#vn_ok',bg).textContent=fut?'Agendar':'Salvar e escrever o resumo';};
+  let durMex=false;$('#vn_dur',bg).onchange=()=>{durMex=true;};$('#vn_cli',bg).onchange=()=>{cons();st();};$('#vn_cons',bg).onchange=st;$('#vn_data',bg).onchange=st;$('#vn_hora',bg).onchange=st;$('#vn_tipo',bg).onchange=e=>{$('#vn_foco_f',bg).style.display=e.target.value==='conversa'?'':'none';if(!durMex)$('#vn_dur',bg).value=AG_DUR[e.target.value]||60;};cons();st();
+  $('#vn_ok',bg).onclick=async()=>{const cli=$('#vn_cli',bg).value,data=$('#vn_data',bg).value;if(!data)return toast('Informe a data.',{erro:true});const tipo=$('#vn_tipo',bg).value;const fut=ehFut();const b=$('#vn_ok',bg);b.disabled=true;
     const row={cliente_id:cli,data,hora:$('#vn_hora',bg).value||null,tipo,modelo:tipo==='conversa'?'conversa':'relatorio',titulo:$('#vn_tit',bg).value.trim(),foco:tipo==='conversa'?($('#vn_foco',bg).value.trim()||null):null,consultores:$$('.vn_c:checked',bg).map(x=>x.value),duracao_min:+$('#vn_dur',bg).value||null,status:fut?'agendada':'realizada',criado_por:S.me.id};
     const {data:v,error}=await sb.from('hub_visitas').insert(row).select().single();if(error){b.disabled=false;return toast('Não deu para salvar: '+error.message,{erro:true});}
     C.visitas.unshift(v);fecharModal(bg);if(fut)agSync(v.id,true);if(fut){toast('Visita agendada para '+fmtDia(data));cRedesenhar();}else go('v',v.id);};}
@@ -142,7 +145,8 @@ function visitaNova(cid,pre){pre=pre||{};const cls=C.clientes.filter(c=>!c.arqui
 // ---------- todas as ações ----------
 async function viewTarefas(manter){C.view=viewTarefas;const cr=[{t:'Ações',go:'tarefas',ico:IC.tarefa}];if(!await cPronto(cr,'Ações'))return;
   if(S.rota.id&&['minhas','lidera','cliente','todas'].includes(S.rota.id)&&!manter){CF.tkF=S.rota.id;}
-  const f=CF.tkF||'minhas';const fc=C.tkCli||'';const feitas=!!C.tkFeitas;const cls=cVisiveis();const ids=new Set(cls.map(c=>c.id));
+  const f=CF.tkF||'minhas';const feitas=!!C.tkFeitas;const cls=cVisiveis();const ids=new Set(cls.map(c=>c.id));
+  if(C.tkCli&&!ids.has(C.tkCli))C.tkCli='';const fc=C.tkCli||'';
   let tks=C.tarefas.filter(t=>ids.has(t.cliente_id)&&!t.rascunho&&(feitas?t.status==='concluida':tkAberta(t)));
   if(f==='minhas')tks=tks.filter(t=>t.lado==='lidera'&&t.resp_user===S.me.id);else if(f!=='todas')tks=tks.filter(t=>t.lado===f);
   if(fc)tks=tks.filter(t=>t.cliente_id===fc);tks.sort(tkOrdem);
