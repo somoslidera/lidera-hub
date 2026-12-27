@@ -562,3 +562,43 @@ create index if not exists hub_agenda_eventos_user on hub_agenda_eventos(user_id
 alter table hub_agenda_google  enable row level security;
 alter table hub_agenda_eventos enable row level security;
 revoke all on hub_agenda_google, hub_agenda_eventos from anon, authenticated;
+
+-- ---------- gravações das visitas e a transcrição de cada trecho ----------
+-- Um registro por trecho transcrito. No gravador do Hub cada trecho é um arquivo no Drive (pasta Gravações do cliente);
+-- num áudio enviado inteiro, vários trechos apontam para o mesmo arquivo, cada um com a sua janela (inicio_s, dur_s).
+-- A transcrição é material interno: só quem edita o cliente lê, e ela nunca entra no portal.
+create table if not exists hub_visita_audios (
+  id uuid primary key default gen_random_uuid(),
+  visita_id uuid not null references hub_visitas(id) on delete cascade,
+  cliente_id uuid not null references hub_clientes(id) on delete cascade,
+  gravacao uuid not null,
+  parte int not null default 1,
+  inicio_s int not null default 0,
+  dur_s int not null default 0,
+  origem text not null default 'gravador' check (origem in ('gravador', 'arquivo')),
+  nome text,
+  mime text,
+  bytes bigint not null default 0,
+  drive_id text,
+  status text not null default 'enviado' check (status in ('enviado', 'transcrevendo', 'pronto', 'erro')),
+  texto text not null default '',
+  erro text,
+  modelo text,
+  ia_arquivo text,
+  ia_ate timestamptz,
+  criado_por uuid,
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now(),
+  unique (gravacao, parte)
+);
+create index if not exists hub_visita_audios_vis on hub_visita_audios(visita_id, criado_em);
+drop trigger if exists trg_hub_visita_audios_touch on hub_visita_audios;
+create trigger trg_hub_visita_audios_touch before insert or update on hub_visita_audios for each row execute function hub_touch2();
+alter table hub_visita_audios enable row level security;
+drop policy if exists hub_visita_audios_all on hub_visita_audios;
+create policy hub_visita_audios_all on hub_visita_audios for all using (hub_cli_edita(cliente_id))
+  with check (hub_cli_edita(cliente_id) and exists (select 1 from hub_visitas v where v.id = visita_id and v.cliente_id = hub_visita_audios.cliente_id));
+grant select, insert, update, delete on hub_visita_audios to authenticated;
+revoke all on hub_visita_audios from anon;
+-- janela de um áudio longo lida direto do arquivo inteiro: a IA ouve "sobra_s" segundos além do fim, para não perder a fala da emenda
+alter table hub_visita_audios add column if not exists sobra_s int not null default 0;

@@ -239,3 +239,41 @@ div.pt{min-height:100vh;background:#F6F5F2;font-size:15px}
 #vis_topo{flex-basis:100%;margin-top:2px}
 
 .pastas .pa-pg{margin-top:10px;padding-top:12px;border-top:1px solid var(--line);border-radius:0;color:var(--ink-2)}
+
+/* ---------- gravador da reunião ---------- */
+#vis_grav{margin:18px 0 0}
+.gr{border-radius:12px;box-shadow:var(--line-2) 0 0 0 1px inset;padding:12px 14px;background:var(--bg)}
+.gr-cta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gr-cta .small{flex:1;min-width:220px;line-height:1.45}
+.gr.on{box-shadow:var(--red) 0 0 0 1.5px inset;background:color-mix(in srgb,var(--red) 4%,var(--bg))}
+.gr.on.pausa{box-shadow:var(--amber) 0 0 0 1.5px inset;background:var(--bg)}
+.gr-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gr-dot{width:10px;height:10px;border-radius:50%;background:var(--red);flex-shrink:0;animation:pulso 1.2s ease-in-out infinite}
+.gr-dot.fixo{animation:none;background:#fff;margin-right:4px;display:inline-block}
+.pausa .gr-dot{animation:none;background:var(--amber)}
+.gr-t{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.01em;line-height:1}
+.gr-st{font-size:13px;color:var(--muted)}
+.gr-nv{width:96px;height:6px;border-radius:3px;background:var(--hover);overflow:hidden}
+.gr-nv i{display:block;height:100%;width:0;background:var(--green);border-radius:3px;transition:width .15s linear}
+.gr-av{margin-top:9px;font-size:13px;color:var(--red);font-weight:600;line-height:1.4}
+.gr-av[hidden]{display:none}
+.gr-info{margin-top:9px;font-size:12.5px;color:var(--muted);line-height:1.5}
+.gr-info b{color:var(--ink-2);font-weight:600}
+.gr-mic{display:inline-flex;align-items:center;gap:6px;margin-left:6px;white-space:nowrap}
+.gr-mic select{max-width:210px;font:inherit;color:var(--ink);background:var(--bg);border:none;box-shadow:var(--line-2) 0 0 0 1px inset;border-radius:6px;padding:3px 6px}
+.gr-it{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line)}
+.gr-it .arq-i svg{width:17px;height:17px}
+.gr-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.gr-m b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr-m span{font-size:12.5px;color:var(--muted)}
+.gr-m i{font-style:normal}.gr-m i.gr-ok{color:var(--green)}.gr-m i.gr-er{color:var(--red)}
+#gr_pill{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:70;display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;border:none;background:var(--ink);color:var(--bg);font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.28);cursor:pointer;white-space:nowrap;max-width:92vw;overflow:hidden}
+#gr_pill[hidden]{display:none}
+#gr_pill b{font-variant-numeric:tabular-nums}
+#gr_pill.alerta{background:var(--red);color:#fff}#gr_pill.alerta .gr-dot{background:#fff}
+.gr-tx{max-height:68vh;overflow:auto}
+.gr-tx p{margin:0 0 10px;font-size:14.5px;line-height:1.6}
+.gr-tx time{font-size:11.5px;color:var(--muted);margin-right:8px;font-variant-numeric:tabular-nums}
+.gr-tx b{margin-right:6px}
+@media (max-width:640px){.gr-top .grow{flex-basis:100%;height:0}.gr-t{font-size:24px}.gr-top .btn{flex:1;min-height:44px;font-size:15px;justify-content:center}.gr-cta .btn{flex:1;min-height:44px;justify-content:center;white-space:nowrap}.gr-cta .small{flex-basis:100%}.gr-it{flex-wrap:wrap}.gr-it .gr-m{flex-basis:calc(100% - 50px)}.gr-it .btn{min-height:38px}#gr_pill{bottom:calc(14px + env(safe-area-inset-bottom))}}
+@media print{#gr_pill,#vis_grav{display:none!important}}
