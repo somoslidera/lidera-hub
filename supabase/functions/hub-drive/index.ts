@@ -19,6 +19,11 @@
 //   POST /portal/entrar    (público) {chave}               → {email, token_hash} para entrar sem senha
 //   POST /portal/token     (cliente) {cliente_id}          → token p/ abrir arquivos compartilhados
 //   POST /portal/upload[/iniciar|/concluir] (cliente)      → envia arquivo para "Recebidos do cliente"
+// Agenda do Google (uma conta por pessoa da equipe; o Hub só mexe na agenda que ele mesmo cria):
+//   POST /agenda/url          (equipe) → {url}  link de autorização do Google (volta em /oauth/callback com state "ag.")
+//   POST /agenda/status       (equipe) → {eu:{conectado,email,erro}, conectados:[user_id]}
+//   POST /agenda/sync         (equipe) {visita_id} | {todas:true} | {orfaos:true} → cria, atualiza ou remove os eventos
+//   POST /agenda/desconectar  (equipe) {apagar} → esquece a conta; com apagar, remove a agenda criada pelo Hub
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
@@ -295,6 +300,223 @@ async function enviar(pasta: string, nome: string, mime: string, bytes: Uint8Arr
   });
 }
 
+// ---------- agenda do Google (uma conta por pessoa da equipe) ----------
+// Escopo calendar.app.created: o Hub cria uma agenda própria na conta da pessoa e só enxerga e altera essa agenda.
+const AG_SCOPE = "openid email https://www.googleapis.com/auth/calendar.app.created";
+const AG_NOME = "Lidera · Consultoria";
+const AG_TZ = "America/Sao_Paulo";
+const AG_TIPO: Record<string, string> = { visita: "Visita", online: "Reunião on-line", conversa: "Conversa", treinamento: "Treinamento", outro: "Encontro" };
+const AG_DUR: Record<string, number> = { visita: 120, online: 60, conversa: 60, treinamento: 180, outro: 60 };
+// deno-lint-ignore no-explicit-any
+type Ag = any;
+const b64u = (s: string) => btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const b64uLer = (s: string) => atob(s.replace(/-/g, "+").replace(/_/g, "/"));
+const appBase = () => APP_URL.replace(/[?#].*$/, "");
+const voltar = (cod: string) => Response.redirect(appBase() + "?agenda=" + cod, 302);
+
+async function agEstado(uid: string) {
+  const corpo = `ag|${uid}|${Math.floor(Date.now() / 1000) + 900}`;
+  return `ag.${b64u(corpo)}.${await hmac(corpo)}`;
+}
+async function agEstadoLer(state: string): Promise<string | null> {
+  const p = state.split(".");
+  if (p.length !== 3 || p[0] !== "ag") return null;
+  let corpo = "";
+  try { corpo = b64uLer(p[1]); } catch { return null; }
+  if ((await hmac(corpo)) !== p[2]) return null;
+  const [k, uid, exp] = corpo.split("|");
+  if (k !== "ag" || +exp < Date.now() / 1000 || !/^[0-9a-f-]{36}$/i.test(uid || "")) return null;
+  return uid;
+}
+async function agToken(a: Ag): Promise<string> {
+  if (a.access_token && a.expira && a.expira > Date.now() / 1000 + 60) return a.access_token;
+  const r = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: GID, client_secret: GSEC, refresh_token: a.refresh_token, grant_type: "refresh_token" }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!j.access_token) {
+    const msg = j.error === "invalid_grant" ? "A autorização do Google venceu ou foi retirada. Conecte a agenda de novo." : "Não deu para renovar o acesso ao Google (" + (j.error || r.status) + ").";
+    await admin.from("hub_agenda_google").update({ erro: msg, erro_em: new Date().toISOString() }).eq("user_id", a.user_id);
+    throw new Error(msg);
+  }
+  a.access_token = j.access_token; a.expira = Math.floor(Date.now() / 1000) + (j.expires_in || 3600);
+  await admin.from("hub_agenda_google").update({ access_token: a.access_token, expira: a.expira, erro: null, erro_em: null }).eq("user_id", a.user_id);
+  return a.access_token;
+}
+async function agApi(a: Ag, path: string, init: RequestInit = {}) {
+  const tk = await agToken(a);
+  const r = await fetch("https://www.googleapis.com/calendar/v3/" + path, { ...init, headers: { Authorization: "Bearer " + tk, ...(init.body ? { "Content-Type": "application/json" } : {}) } });
+  // deno-lint-ignore no-explicit-any
+  let j: any = {};
+  if (r.status !== 204) j = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, j };
+}
+// deno-lint-ignore no-explicit-any
+function agErro(r: { status: number; j: any }) {
+  const m = String(r.j?.error?.message || "");
+  const motivo = String(r.j?.error?.errors?.[0]?.reason || r.j?.error?.status || "");
+  if (/accessNotConfigured|SERVICE_DISABLED/i.test(motivo) || /has not been used in project|is disabled/i.test(m)) return "A API do Google Agenda ainda não está ativada no projeto Google da Lidera.";
+  if (/insufficient/i.test(motivo + m)) return "O Google não liberou a permissão de agenda. Conecte de novo e marque a caixa da agenda.";
+  return "Google Agenda: " + (m || r.status);
+}
+const calUrl = (id: string) => "calendars/" + encodeURIComponent(id);
+async function agCalendario(a: Ag, refazer = false): Promise<string> {
+  if (a.calendario_id && !refazer) return a.calendario_id;
+  const c = await agApi(a, "calendars", { method: "POST", body: JSON.stringify({ summary: AG_NOME, description: "Visitas e encontros marcados no Hub da Lidera. Esta agenda é preenchida sozinha: para mudar uma visita, altere no Hub.", timeZone: AG_TZ }) });
+  if (!c.ok || !c.j.id) throw new Error(agErro(c));
+  a.calendario_id = c.j.id;
+  await admin.from("hub_agenda_google").update({ calendario_id: c.j.id }).eq("user_id", a.user_id);
+  await admin.from("hub_agenda_eventos").delete().eq("user_id", a.user_id).neq("calendario_id", c.j.id);
+  try { await agApi(a, "users/me/calendarList/" + encodeURIComponent(c.j.id) + "?colorRgbFormat=true", { method: "PATCH", body: JSON.stringify({ backgroundColor: "#1a2b6b", foregroundColor: "#ffffff", selected: true }) }); } catch { /* cor é enfeite */ }
+  return c.j.id;
+}
+async function sha(s: string) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+const maisMin = (data: string, hora: string, min: number) => {
+  const [y, m, d] = data.split("-").map(Number), [hh, mm] = hora.split(":").map(Number);
+  return new Date(Date.UTC(y, m - 1, d, hh, mm) + min * 60000).toISOString().slice(0, 19);
+};
+// deno-lint-ignore no-explicit-any
+function agEvento(v: any, cli: any) {
+  const tit = String(v.titulo || "").trim();
+  const link = appBase() + "#v/" + v.id;
+  const linhas: string[] = [];
+  if (String(v.pauta || "").trim()) linhas.push("Pauta:\n" + String(v.pauta).trim());
+  if (v.foco) linhas.push("Com: " + v.foco);
+  if (v.participantes) linhas.push("Participantes: " + v.participantes);
+  linhas.push("Abrir no Hub: " + link);
+  const local = String(v.local || "").trim() || (v.tipo === "online" ? "" : String(cli?.dados?.endereco || cli?.cidade || "").trim());
+  // deno-lint-ignore no-explicit-any
+  const ev: any = {
+    summary: `${AG_TIPO[v.tipo] || "Encontro"} · ${cli?.nome || "Cliente"}` + (tit ? ": " + tit : ""),
+    description: linhas.join("\n\n"), location: local, status: "confirmed", transparency: "opaque",
+    source: { title: "Hub · by Lidera", url: link }, extendedProperties: { private: { hub_visita: v.id } },
+  };
+  const hora = /^\d{2}:\d{2}/.test(String(v.hora || "")) ? String(v.hora).slice(0, 5) : "";
+  if (hora) {
+    const dur = Math.min(Math.max(+v.duracao_min || AG_DUR[v.tipo] || 60, 15), 720);
+    ev.start = { dateTime: `${v.data}T${hora}:00`, timeZone: AG_TZ };
+    ev.end = { dateTime: maisMin(v.data, hora, dur), timeZone: AG_TZ };
+    ev.reminders = { useDefault: false, overrides: [{ method: "popup", minutes: 60 }, { method: "popup", minutes: 1440 }] };
+  } else {
+    ev.start = { date: v.data };
+    ev.end = { date: maisMin(v.data, "00:00", 1440).slice(0, 10) };
+    ev.reminders = { useDefault: false, overrides: [{ method: "popup", minutes: 900 }] }; // 9h da véspera
+  }
+  return ev;
+}
+type AgRes = { criados: number; atualizados: number; removidos: number; erros: string[]; quem: string[] };
+const agVazio = (): AgRes => ({ criados: 0, atualizados: 0, removidos: 0, erros: [], quem: [] });
+const agSoma = (a: AgRes, b: AgRes) => { a.criados += b.criados; a.atualizados += b.atualizados; a.removidos += b.removidos; for (const e of b.erros) if (!a.erros.includes(e)) a.erros.push(e); for (const u of b.quem) if (!a.quem.includes(u)) a.quem.push(u); return a; };
+// Deixa os eventos de UMA visita iguais ao que está no Hub. soUser limita a uma pessoa.
+async function agSyncVisita(visitaId: string, soUser?: string): Promise<AgRes> {
+  const res = agVazio();
+  const { data: v } = await admin.from("hub_visitas").select("id,cliente_id,data,hora,duracao_min,tipo,titulo,foco,local,participantes,consultores,status,pauta").eq("id", visitaId).maybeSingle();
+  let qm = admin.from("hub_agenda_eventos").select("*").eq("visita_id", visitaId);
+  if (soUser) qm = qm.eq("user_id", soUser);
+  const maps = (await qm).data || [];
+  const vale = !!v && v.status !== "cancelada";
+  const querem: string[] = vale ? (v!.consultores || []) : [];
+  let alvo = [...new Set<string>([...querem, ...maps.map((m: Ag) => m.user_id)])];
+  if (soUser) alvo = alvo.filter((u) => u === soUser);
+  if (!alvo.length) return res;
+  const contas = (await admin.from("hub_agenda_google").select("*").in("user_id", alvo)).data || [];
+  if (!contas.length && !maps.length) return res;
+  const cli = vale ? (await admin.from("hub_clientes").select("nome,cidade,dados").eq("id", v!.cliente_id).maybeSingle()).data : null;
+  for (const uid of alvo) {
+    const a = contas.find((x: Ag) => x.user_id === uid), m = maps.find((x: Ag) => x.user_id === uid);
+    const tirar = () => admin.from("hub_agenda_eventos").delete().eq("visita_id", visitaId).eq("user_id", uid);
+    try {
+      if (!a) { if (m) await tirar(); continue; }
+      if (!querem.includes(uid)) {
+        if (m) { const r = await agApi(a, `${calUrl(m.calendario_id)}/events/${m.evento_id}`, { method: "DELETE" }); if (!r.ok && ![404, 410].includes(r.status)) throw new Error(agErro(r)); await tirar(); res.removidos++; }
+        continue;
+      }
+      if (!m && v!.status !== "agendada") continue; // visita registrada depois de acontecer não entra na agenda
+      const ev = agEvento(v, cli), marca = await sha(JSON.stringify(ev)), corpo = JSON.stringify(ev);
+      if (m && m.marca === marca && m.calendario_id === a.calendario_id) { res.quem.push(uid); continue; }
+      let cal = await agCalendario(a);
+      if (m && m.calendario_id === cal) {
+        const r = await agApi(a, `${calUrl(cal)}/events/${m.evento_id}`, { method: "PUT", body: corpo });
+        if (r.ok) { await admin.from("hub_agenda_eventos").update({ marca, atualizado_em: new Date().toISOString() }).eq("visita_id", visitaId).eq("user_id", uid); res.atualizados++; res.quem.push(uid); continue; }
+        if (![400, 403, 404, 410].includes(r.status)) throw new Error(agErro(r)); // evento apagado no Google: cria outro
+      }
+      let r = await agApi(a, `${calUrl(cal)}/events`, { method: "POST", body: corpo });
+      if (r.status === 404) { cal = await agCalendario(a, true); r = await agApi(a, `${calUrl(cal)}/events`, { method: "POST", body: corpo }); } // a pessoa apagou a agenda: cria outra
+      if (!r.ok || !r.j.id) throw new Error(agErro(r));
+      await admin.from("hub_agenda_eventos").upsert({ visita_id: visitaId, user_id: uid, evento_id: r.j.id, calendario_id: cal, marca, atualizado_em: new Date().toISOString() });
+      if (m) res.atualizados++; else res.criados++;
+      res.quem.push(uid);
+    } catch (e) {
+      const msg = (e as Error).message || String(e);
+      if (!res.erros.includes(msg)) res.erros.push(msg);
+    }
+  }
+  return res;
+}
+// Confere tudo de UMA pessoa: visitas marcadas daqui para a frente e eventos que sobraram.
+async function agSyncTudo(uid: string): Promise<AgRes> {
+  const res = agVazio();
+  const hoje = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
+  const vs = (await admin.from("hub_visitas").select("id").eq("status", "agendada").gte("data", hoje).contains("consultores", [uid]).limit(400)).data || [];
+  const ms = (await admin.from("hub_agenda_eventos").select("visita_id").eq("user_id", uid).limit(2000)).data || [];
+  const ids = new Set<string>(vs.map((x: Ag) => x.id));
+  const mids = ms.map((x: Ag) => x.visita_id);
+  if (mids.length) {
+    const ex = (await admin.from("hub_visitas").select("id,data,status,consultores").in("id", mids)).data || [];
+    for (const id of mids) {
+      const x = ex.find((y: Ag) => y.id === id);
+      if (!x || x.status === "cancelada" || !(x.consultores || []).includes(uid) || x.data >= hoje) ids.add(id);
+    }
+  }
+  for (const id of ids) agSoma(res, await agSyncVisita(id, uid));
+  return res;
+}
+// Eventos de visitas que não existem mais (cliente excluído, por exemplo).
+async function agOrfaos(): Promise<AgRes> {
+  const res = agVazio();
+  const ms = (await admin.from("hub_agenda_eventos").select("visita_id").limit(3000)).data || [];
+  const mids = [...new Set<string>(ms.map((x: Ag) => x.visita_id))];
+  if (!mids.length) return res;
+  const ex = new Set<string>(((await admin.from("hub_visitas").select("id").in("id", mids)).data || []).map((x: Ag) => x.id));
+  for (const id of mids) if (!ex.has(id)) agSoma(res, await agSyncVisita(id));
+  return res;
+}
+async function agCallback(url: URL) {
+  const state = url.searchParams.get("state") || "", code = url.searchParams.get("code");
+  const uid = await agEstadoLer(state);
+  if (!uid) return new Response("Pedido inválido ou expirado. Volte ao Hub e tente de novo.", { status: 400 });
+  if (!code) return voltar("cancelado");
+  const redir = `${SB_URL}/functions/v1/hub-drive/oauth/callback`;
+  const r = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ code, client_id: GID, client_secret: GSEC, redirect_uri: redir, grant_type: "authorization_code" }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!j.access_token || !j.refresh_token) return voltar("erro");
+  if (!String(j.scope || "").includes("calendar.app.created")) return voltar("semperm");
+  let email = "";
+  try { email = JSON.parse(new TextDecoder().decode(Uint8Array.from(b64uLer(String(j.id_token).split(".")[1]), (c) => c.charCodeAt(0)))).email || ""; } catch { /* sem e-mail, segue */ }
+  const { data: antes } = await admin.from("hub_agenda_google").select("email,calendario_id").eq("user_id", uid).maybeSingle();
+  const mesma = !!antes && !!antes.calendario_id && antes.email === email;
+  if (antes && !mesma) await admin.from("hub_agenda_eventos").delete().eq("user_id", uid);
+  const linha = { user_id: uid, email, refresh_token: j.refresh_token, access_token: j.access_token, expira: Math.floor(Date.now() / 1000) + (j.expires_in || 3600), calendario_id: mesma ? antes!.calendario_id : null, ligado_em: new Date().toISOString(), erro: null, erro_em: null };
+  const { error } = await admin.from("hub_agenda_google").upsert(linha);
+  if (error) return voltar("erro");
+  try {
+    if (mesma) { const g = await agApi(linha, calUrl(linha.calendario_id!)); if (!g.ok) await agCalendario(linha, true); }
+    else await agCalendario(linha);
+  } catch (e) {
+    const msg = (e as Error).message || "";
+    await admin.from("hub_agenda_google").update({ erro: msg, erro_em: new Date().toISOString() }).eq("user_id", uid);
+    return voltar(/API do Google Agenda/.test(msg) ? "api" : "erro");
+  }
+  return voltar("ok");
+}
+
 // ---------- handler ----------
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -314,6 +536,7 @@ Deno.serve(async (req) => {
       return json({ url: u.toString() });
     }
     if (rota === "/oauth/callback") {
+      if ((url.searchParams.get("state") || "").startsWith("ag.")) return await agCallback(url);
       const code = url.searchParams.get("code"), state = url.searchParams.get("state");
       const st = await cfg("oauth_state");
       if (!code || !state || !st || st.state !== state || Date.now() - st.em > 15 * 60 * 1000) return new Response("Pedido inválido ou expirado. Volte ao Hub e tente de novo.", { status: 400 });
@@ -428,6 +651,49 @@ Deno.serve(async (req) => {
       return json({ conectado: !!g.refresh_token, email: g.email || "", pasta: g.pasta_id || "", pasta_link: g.pasta_id ? `https://drive.google.com/drive/folders/${g.pasta_id}` : "", papel: q.papel });
     }
     if (rota === "/token") return json(await assinar(q.uid));
+
+    // ----- agenda do Google de cada pessoa da equipe -----
+    if (rota.startsWith("/agenda/")) {
+      if (q.papel === "leitor") return erro("Só a equipe usa a agenda.", 403);
+      if (rota === "/agenda/url") {
+        if (!GID || !GSEC) return erro("GOOGLE_CLIENT_ID/SECRET não configurados na função.", 500);
+        const u = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+        u.search = new URLSearchParams({ client_id: GID, redirect_uri: `${SB_URL}/functions/v1/hub-drive/oauth/callback`, response_type: "code", scope: AG_SCOPE, access_type: "offline", prompt: "consent select_account", state: await agEstado(q.uid) }).toString();
+        return json({ url: u.toString() });
+      }
+      if (rota === "/agenda/status") {
+        const { data: l } = await admin.from("hub_agenda_google").select("user_id,email,erro,ligado_em");
+        const eu = (l || []).find((x) => x.user_id === q.uid);
+        return json({ eu: eu ? { conectado: true, email: eu.email, erro: eu.erro || "", desde: eu.ligado_em } : { conectado: false }, conectados: (l || []).filter((x) => !x.erro).map((x) => x.user_id), agenda: AG_NOME });
+      }
+      if (rota === "/agenda/sync") {
+        const b = await req.json().catch(() => ({}));
+        if (b.todas) return json({ ok: true, ...(await agSyncTudo(q.uid)) });
+        if (b.orfaos) return json({ ok: true, ...(await agOrfaos()) });
+        if (!/^[0-9a-f-]{36}$/i.test(b.visita_id || "")) return erro("visita_id inválido");
+        const { data: v } = await admin.from("hub_visitas").select("cliente_id,consultores").eq("id", b.visita_id).maybeSingle();
+        if (v && !(v.consultores || []).includes(q.uid) && !(await podeCli(q, v.cliente_id))) return erro("Sem permissão para esta visita.", 403);
+        return json({ ok: true, ...(await agSyncVisita(b.visita_id)) });
+      }
+      if (rota === "/agenda/desconectar") {
+        const b = await req.json().catch(() => ({}));
+        const { data: a } = await admin.from("hub_agenda_google").select("*").eq("user_id", q.uid).maybeSingle();
+        if (a) {
+          if (b.apagar && a.calendario_id) { try { await agApi(a, calUrl(a.calendario_id), { method: "DELETE" }); } catch { /* agenda já não existe ou acesso caiu */ } }
+          try { await fetch("https://oauth2.googleapis.com/revoke", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: a.refresh_token }) }); } catch { /* segue */ }
+        }
+        await admin.from("hub_agenda_eventos").delete().eq("user_id", q.uid);
+        await admin.from("hub_agenda_google").delete().eq("user_id", q.uid);
+        return json({ ok: true });
+      }
+      if (rota === "/agenda/diag") { // só administrador: a API do Google Agenda está ativada no projeto?
+        if (q.papel !== "admin") return erro("Só administradores.", 403);
+        const r = await fetch("https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=1", { headers: { Authorization: "Bearer " + (await accessToken()) } });
+        const j = await r.json().catch(() => ({}));
+        return json({ status: r.status, motivo: j.error?.errors?.[0]?.reason || j.error?.status || "", detalhe: (j.error?.details || []).map((d: Ag) => d.reason).filter(Boolean) });
+      }
+      return erro("Rota não encontrada.", 404);
+    }
 
     if (rota === "/upload") {
       const env = await lerEnvio(req);

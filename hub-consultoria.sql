@@ -524,3 +524,34 @@ create policy hub_cli_pessoas_sel on hub_cliente_pessoas for select using (hub_c
 drop policy if exists hub_cli_pessoas_mod on hub_cliente_pessoas;
 create policy hub_cli_pessoas_mod on hub_cliente_pessoas for all using (hub_cli_edita(cliente_id)) with check (hub_cli_edita(cliente_id));
 grant select, insert, update, delete on hub_cliente_pessoas to authenticated;
+
+-- ---------- agenda do Google por consultor ----------
+-- Cada pessoa da equipe liga a própria conta do Google. O Hub cria nela uma agenda própria ("Lidera · Consultoria")
+-- e grava ali as visitas marcadas em que a pessoa está escalada. O Hub não lê nem altera os outros compromissos.
+-- Só a Edge Function (service_role) lê estas tabelas: o token do Google nunca chega ao navegador.
+alter table hub_visitas add column if not exists duracao_min int;
+
+create table if not exists hub_agenda_google (
+  user_id        uuid primary key references auth.users(id) on delete cascade,
+  email          text not null default '',
+  refresh_token  text not null,
+  access_token   text,
+  expira         bigint,
+  calendario_id  text,
+  ligado_em      timestamptz not null default now(),
+  erro           text,
+  erro_em        timestamptz
+);
+create table if not exists hub_agenda_eventos (
+  visita_id      uuid not null,
+  user_id        uuid not null references auth.users(id) on delete cascade,
+  evento_id      text not null,
+  calendario_id  text not null,
+  marca          text not null default '',
+  atualizado_em  timestamptz not null default now(),
+  primary key (visita_id, user_id)
+);
+create index if not exists hub_agenda_eventos_user on hub_agenda_eventos(user_id);
+alter table hub_agenda_google  enable row level security;
+alter table hub_agenda_eventos enable row level security;
+revoke all on hub_agenda_google, hub_agenda_eventos from anon, authenticated;

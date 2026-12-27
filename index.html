@@ -1272,6 +1272,17 @@ body.dark .prep{background:linear-gradient(135deg,rgba(96,126,245,.12),rgba(184,
 .pg-g{font-size:11.5px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:12px 12px 4px}
 @media (max-width:760px){.pg-sub{display:none}.pss{grid-template-columns:1fr}}
 
+/* ---------- agenda do Google ---------- */
+.ag-faixa{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 0 4px;padding:14px 16px;background:var(--surf);border:1px solid var(--surf-line);border-radius:var(--r);box-shadow:var(--sh-1)}
+.ag-i{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:var(--pri-bg);color:var(--pri-ink);flex-shrink:0}.ag-i svg.i{width:19px;height:19px}
+.ag-faixa.on .ag-i{background:var(--green-bg);color:var(--green)}.ag-faixa.erro .ag-i{background:var(--red-bg);color:var(--red)}
+.ag-t{flex:1;min-width:220px;display:flex;flex-direction:column;gap:2px}.ag-t b{font-size:14.5px;font-weight:600;color:var(--ink)}.ag-t>span{font-size:13px;color:var(--muted);line-height:1.45}
+.ag-b{display:flex;align-items:center;gap:6px}
+.ag-eq{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.ag-eql{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--soft);margin-right:2px}
+.ag-p{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;color:var(--soft);border:1px dashed var(--line-2)}
+.ag-p.on{color:var(--green);border:1px solid transparent;background:var(--green-bg)}.ag-p svg.i{width:12px;height:12px}
+@media (max-width:760px){.ag-faixa{padding:12px}.ag-b{width:100%}.ag-b .btn-primary,.ag-b .btn-soft{flex:1}}
+
 </style>
 </head>
 <body>
@@ -1585,7 +1596,7 @@ async function carregarBase(){
   const [tree,fav,mem]=await Promise.all([sb.rpc('hub_arvore'),sb.from('hub_favoritos').select('*').eq('user_id',S.me.id).order('ordem'),sb.from('hub_membros').select('*')]);
   S.tree=tree.data||[];indexarArvore();S.favoritos=fav.data||[];S.membros=mem.data||[];
   if(!S.membros.some(m=>m.user_id===S.me.id))S.membros.push({user_id:S.me.id,email:S.me.email,nome:S.me.nome,papel:S.papel});
-  renderTree();renderFavoritos();arqToken();
+  renderTree();renderFavoritos();arqToken();if(S.papel&&S.papel!=='leitor')agCarregar();
 }
 function nomeMembro(id){const m=S.membros.find(x=>x.user_id===id);return m?(m.nome||m.email):'';}
 
@@ -2377,7 +2388,7 @@ async function cLoad(forcar){
       sb.from('hub_clientes').select('*').order('nome'),
       sb.from('hub_cliente_equipe').select('*'),
       sb.from('hub_tarefas').select('*').neq('status','cancelada').or('status.neq.concluida,concluida_em.gte.'+d60).order('prazo',{nullsFirst:false}).limit(4000),
-      sb.from('hub_visitas').select('id,cliente_id,data,hora,tipo,modelo,titulo,foco,local,participantes,consultores,status,relatorio_status,publicado_em,criado_por,atualizado_em,pauta').order('data',{ascending:false}).limit(2000),
+      sb.from('hub_visitas').select('id,cliente_id,data,hora,duracao_min,tipo,modelo,titulo,foco,local,participantes,consultores,status,relatorio_status,publicado_em,criado_por,atualizado_em,pauta').order('data',{ascending:false}).limit(2000),
       sb.from('hub_atividade').select('*').order('em',{ascending:false}).limit(120)]);
     if(cl.error)throw cl.error;
     C.clientes=cl.data||[];C.equipe=eq.data||[];C.tarefas=tk.data||[];C.visitas=vi.data||[];C.ativ=at.data||[];C.ok=true;C.em=Date.now();C.stale=false;sbBadges();
@@ -2659,19 +2670,19 @@ function visitaNova(cid,pre){pre=pre||{};const cls=C.clientes.filter(c=>!c.arqui
   const bg=modal('<div class="modal-h">'+(pre.agendar?'Agendar visita':'Nova visita')+'</div><div class="modal-b">'+
     '<div class="field"><label>Cliente</label><select class="input" id="vn_cli">'+cls.map(c=>'<option value="'+c.id+'"'+(c.id===cid?' selected':'')+'>'+esc(c.nome)+'</option>').join('')+'</select></div>'+
     '<div class="f2"><div class="field"><label>Data</label><input class="input" type="date" id="vn_data" value="'+(pre.data||hoje())+'"></div><div class="field"><label>Hora (opcional)</label><input class="input" type="time" id="vn_hora"></div></div>'+
-    '<div class="field"><label>Tipo de encontro</label><select class="input" id="vn_tipo">'+Object.keys(TIPO_VIS).map(k=>'<option value="'+k+'">'+TIPO_VIS[k]+'</option>').join('')+'</select></div>'+
+    '<div class="f2"><div class="field"><label>Tipo de encontro</label><select class="input" id="vn_tipo">'+Object.keys(TIPO_VIS).map(k=>'<option value="'+k+'">'+TIPO_VIS[k]+'</option>').join('')+'</select></div><div class="field"><label>Duração</label><select class="input" id="vn_dur">'+agDurOpts(AG_DUR.visita)+'</select></div></div>'+
     '<div class="field" id="vn_foco_f" style="display:none"><label>Com quem foi a conversa</label><input class="input" id="vn_foco" placeholder="Nome da pessoa"></div>'+
     '<div class="field"><label>Assunto (opcional)</label><input class="input" id="vn_tit" placeholder="Ex.: Devolutiva do diagnóstico"></div>'+
     '<div class="field"><label>Quem da Lidera vai</label><div class="chks" id="vn_cons"></div></div>'+
     '<div class="vn-st" id="vn_st"></div>'+
     '</div><div class="modal-f"><button class="btn btn-ghost" onclick="fecharModal()">Cancelar</button><button class="btn btn-primary" id="vn_ok">Salvar</button></div>',{semFoco:true});
   const cons=()=>{const id=$('#vn_cli',bg).value;const eq=eqDe(id);const lista=S.membros.filter(m=>eq.includes(m.user_id)||m.user_id===S.me.id);$('#vn_cons',bg).innerHTML=lista.map(m=>'<label class="chk"><input type="checkbox" class="vn_c" value="'+m.user_id+'"'+(m.user_id===S.me.id||lista.length===1?' checked':'')+'> '+esc(m.nome||m.email)+'</label>').join('');};
-  const st=()=>{const d=$('#vn_data',bg).value;const fut=d>hoje();$('#vn_st',bg).innerHTML=fut?IC.calendario+'<span>Fica na agenda como visita marcada. O cliente vê a data no portal.</span>':IC.relatorio+'<span>Ao salvar, você já cai na tela para escrever o resumo e gerar o relatório.</span>';$('#vn_ok',bg).textContent=fut?'Agendar':'Salvar e escrever o resumo';};
-  $('#vn_cli',bg).onchange=cons;$('#vn_data',bg).onchange=st;$('#vn_tipo',bg).onchange=e=>{$('#vn_foco_f',bg).style.display=e.target.value==='conversa'?'':'none';};cons();st();
+  const st=()=>{const d=$('#vn_data',bg).value;const fut=d>hoje();$('#vn_st',bg).innerHTML=fut?IC.calendario+'<span>Fica na agenda como visita marcada. O cliente vê a data no portal.'+agDica($$('.vn_c:checked',bg).map(x=>x.value))+'</span>':IC.relatorio+'<span>Ao salvar, você já cai na tela para escrever o resumo e gerar o relatório.</span>';$('#vn_ok',bg).textContent=fut?'Agendar':'Salvar e escrever o resumo';};
+  let durMex=false;$('#vn_dur',bg).onchange=()=>{durMex=true;};$('#vn_cli',bg).onchange=()=>{cons();st();};$('#vn_cons',bg).onchange=st;$('#vn_data',bg).onchange=st;$('#vn_tipo',bg).onchange=e=>{$('#vn_foco_f',bg).style.display=e.target.value==='conversa'?'':'none';if(!durMex)$('#vn_dur',bg).value=AG_DUR[e.target.value]||60;};cons();st();
   $('#vn_ok',bg).onclick=async()=>{const cli=$('#vn_cli',bg).value,data=$('#vn_data',bg).value;if(!data)return toast('Informe a data.',{erro:true});const tipo=$('#vn_tipo',bg).value;const fut=data>hoje();const b=$('#vn_ok',bg);b.disabled=true;
-    const row={cliente_id:cli,data,hora:$('#vn_hora',bg).value||null,tipo,modelo:tipo==='conversa'?'conversa':'relatorio',titulo:$('#vn_tit',bg).value.trim(),foco:tipo==='conversa'?($('#vn_foco',bg).value.trim()||null):null,consultores:$$('.vn_c:checked',bg).map(x=>x.value),status:fut?'agendada':'realizada',criado_por:S.me.id};
+    const row={cliente_id:cli,data,hora:$('#vn_hora',bg).value||null,tipo,modelo:tipo==='conversa'?'conversa':'relatorio',titulo:$('#vn_tit',bg).value.trim(),foco:tipo==='conversa'?($('#vn_foco',bg).value.trim()||null):null,consultores:$$('.vn_c:checked',bg).map(x=>x.value),duracao_min:+$('#vn_dur',bg).value||null,status:fut?'agendada':'realizada',criado_por:S.me.id};
     const {data:v,error}=await sb.from('hub_visitas').insert(row).select().single();if(error){b.disabled=false;return toast('Não deu para salvar: '+error.message,{erro:true});}
-    C.visitas.unshift(v);fecharModal(bg);if(fut){toast('Visita agendada para '+fmtDia(data));cRedesenhar();}else go('v',v.id);};}
+    C.visitas.unshift(v);fecharModal(bg);if(fut)agSync(v.id,true);if(fut){toast('Visita agendada para '+fmtDia(data));cRedesenhar();}else go('v',v.id);};}
 
 // ---------- todas as ações ----------
 async function viewTarefas(manter){C.view=viewTarefas;const cr=[{t:'Ações',go:'tarefas',ico:IC.tarefa}];if(!await cPronto(cr,'Ações'))return;
@@ -2700,7 +2711,7 @@ async function viewAgenda(manter){C.view=viewAgenda;const cr=[{t:'Agenda',go:'ag
   const ativos=cls.filter(c=>c.status==='ativo'||c.status==='onboarding');const semProx=ativos.filter(c=>!fut.some(v=>v.cliente_id===c.id)).map(c=>({c,s:cSaude(c)})).sort((a,b)=>(b.s.dias==null?9999:b.s.dias)-(a.s.dias==null?9999:a.s.dias));
   const grp=(t,l)=>l.length?'<section class="sec"><div class="sec-h"><h2>'+t+'</h2><span class="sec-n">'+l.length+'</span></div><div class="viss">'+l.map(v=>visLinha(v,{cliente:true})).join('')+'</div></section>':'';
   cTela(cr,'Agenda','<div class="cx-h"><div><h1 class="cx-t">Agenda</h1><div class="cx-sub">Visitas marcadas, visitas a registrar e quem está sem data.</div></div><div class="cx-acts">'+escopoSeg()+(cls.length?'<button class="btn btn-primary" data-x="vis-nova">'+IC.plus+'Visita</button>':'')+'</div></div>'+
-    '<div class="g2"><div>'+grp('Falta registrar',semReg)+grp('Esta semana',fut.filter(v=>v.data<=fim))+grp('Semana que vem',fut.filter(v=>v.data>fim&&v.data<=fim2))+grp('Mais adiante',fut.filter(v=>v.data>fim2))+(fut.length||semReg.length?'':'<div class="vazio-box">Nenhuma visita marcada.</div>')+grp('Realizadas',feitas)+'</div><div>'+
+    agFaixa()+'<div class="g2"><div>'+grp('Falta registrar',semReg)+grp('Esta semana',fut.filter(v=>v.data<=fim))+grp('Semana que vem',fut.filter(v=>v.data>fim&&v.data<=fim2))+grp('Mais adiante',fut.filter(v=>v.data>fim2))+(fut.length||semReg.length?'':'<div class="vazio-box">Nenhuma visita marcada.</div>')+grp('Realizadas',feitas)+'</div><div>'+
     '<section class="sec"><div class="sec-h"><h2>Sem próxima visita</h2><span class="sec-n">'+semProx.length+'</span></div>'+(semProx.length?'<div class="cart">'+semProx.map(x=>'<a class="cart-i" data-x="vis-nova" data-id="'+x.c.id+'">'+cliIcone(x.c,'sm')+'<span class="cart-n">'+esc(x.c.nome)+'</span><span class="cart-m">'+(x.s.ult?'última '+fmtHa(x.s.ult.data):'nenhuma visita')+'</span><span class="pd-a">Agendar</span></a>').join('')+'</div>':'<div class="ok-box">'+IC.check+'Todos os clientes ativos têm visita marcada.</div>')+'</section></div></div>',{manter});}
 
 
@@ -2844,7 +2855,7 @@ AX['eq-add']=async()=>{const cid=cliRota();const u=$('#eq_novo').value;if(!u)ret
 AX['eq-del']=async id=>{const cid=cliRota();const {error}=await sb.from('hub_cliente_equipe').delete().eq('cliente_id',cid).eq('user_id',id);if(error)return toast(error.message,{erro:true});C.equipe=C.equipe.filter(e=>!(e.cliente_id===cid&&e.user_id===id));viewCliente(true);};
 AX['cli-arq']=async()=>{const cid=cliRota();const c=cCli(cid);if(!c.arquivado&&!await confirmar('Arquivar '+c.nome+'?','Sai das listas e o portal do cliente fica suspenso. Dá para desfazer.',{ok:'Arquivar'}))return;await cliSalvar(cid,{arquivado:!c.arquivado});toast(c.arquivado?'Cliente arquivado':'Cliente de volta às listas');viewCliente(true);};
 AX['cli-del']=async()=>{const cid=cliRota();const c=cCli(cid);const v=await perguntar('Para excluir de vez, digite o nome do cliente','',{ph:c.nome,ok:'Excluir tudo'});if(v==null)return;if(v.trim().toLowerCase()!==c.nome.trim().toLowerCase())return toast('O nome não confere. Nada foi excluído.',{erro:true});
-  const {error}=await sb.from('hub_clientes').delete().eq('id',cid);if(error)return toast(error.message,{erro:true});C.clientes=C.clientes.filter(x=>x.id!==cid);toast('Cliente excluído. Os arquivos continuam no Google Drive.');go('clientes');};
+  const {error}=await sb.from('hub_clientes').delete().eq('id',cid);if(error)return toast(error.message,{erro:true});C.clientes=C.clientes.filter(x=>x.id!==cid);agOrfaos();toast('Cliente excluído. Os arquivos continuam no Google Drive.');go('clientes');};
 AX['cli-pag']=()=>{const cid=cliRota();const c=cCli(cid);const op=S.tree.filter(x=>!x.arquivada).map(x=>({id:x.id,t:ancestrais(x.id).map(tituloDe).concat([tituloDe(x)]).join(' / ')})).sort((a,b)=>a.t.localeCompare(b.t,'pt'));
   const bg=modal('<div class="modal-h">Página de '+esc(c.nome)+'</div><div class="modal-b"><input class="input" id="pg_f" placeholder="Filtrar…"><div id="pg_l" style="max-height:50vh;overflow:auto;margin-top:8px"></div></div>');
   const ligar=async pid=>{fecharModal(bg);const {error}=await sb.rpc('hub_cli_vincular_pagina',{p_cliente:cid,p_pagina:pid});if(error)return toast(error.message,{erro:true});c.pagina_id=pid;toast(pid?'Página ligada ao cliente':'Página desligada');viewCliente(true);};
@@ -2907,7 +2918,7 @@ AX['rp-s-add']=()=>relMexe(r=>{r.secoes.push({titulo:'',blocos:[{tipo:'p',texto:
 
 // ---------- a tela da visita ----------
 async function visSalvar(patch){const v=V.v;Object.assign(v,patch);const {data,error}=await sb.from('hub_visitas').update(patch).eq('id',v.id).select().single();if(error){toast('Não deu para salvar: '+error.message,{erro:true});return null;}
-  Object.assign(v,data);const i=C.visitas.findIndex(x=>x.id===v.id);const leve=Object.assign({},data);delete leve.relatorio;delete leve.publicado;delete leve.notas;if(i>=0)Object.assign(C.visitas[i],leve);else C.visitas.unshift(leve);return data;}
+  Object.assign(v,data);const i=C.visitas.findIndex(x=>x.id===v.id);const leve=Object.assign({},data);delete leve.relatorio;delete leve.publicado;delete leve.notas;if(i>=0)Object.assign(C.visitas[i],leve);else C.visitas.unshift(leve);if(Object.keys(patch).some(k=>AG_CAMPOS.includes(k)))agSync(v.id);return data;}
 async function viewVisita(manter){C.view=null;const id=S.rota.id;const cr0=[{t:'Clientes',go:'clientes',ico:IC.clientes}];const r=S.rota;if(!await cPronto(cr0,'Visita'))return;
   if(!(manter&&V.v&&V.v.id===id)){if(V.rec)try{V.rec.stop();}catch(e){}cCarregando(cr0,'Visita');const [vr,tr]=await Promise.all([sb.from('hub_visitas').select('*').eq('id',id).maybeSingle(),sb.from('hub_tarefas').select('*').eq('visita_id',id).order('ordem')]);if(S.rota!==r)return;
     if(!vr.data)return cTela(cr0,'Visita','<div class="vazio-box">Visita não encontrada, ou você não está na equipe deste cliente.</div>');
@@ -2939,13 +2950,15 @@ function visAba(){const el=$('#vis_body');if(!el)return;const v=V.v,c=V.c,pe=cPo
 function visNotas(v,c,pe){const d=pe?'':' disabled';const pend=C.tarefas.filter(t=>t.cliente_id===c.id&&!t.rascunho&&tkAberta(t)&&t.visita_id!==v.id).sort(tkOrdem);const eq=cEquipe(c.id).map(e=>e.user_id);const mem=S.membros.filter(m=>eq.includes(m.user_id)||(v.consultores||[]).includes(m.user_id)||m.user_id===S.me.id);
   const campo=(l,h)=>'<div class="field"><label>'+l+'</label>'+h+'</div>';const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   return '<div class="vis-g"><div class="vis-main">'+
-    (v.status==='agendada'?'<div class="nota-box">'+(v.data>=hoje()?'Esta visita está marcada. O cliente vê a data e a pauta no portal.':'A data desta visita já passou e ela segue como agendada.')+'</div>'+visPrep(v,c,pe)+campo('Pauta (o cliente vê)','<textarea class="input" rows="'+Math.max(3,String(v.pauta||'').split('\n').length+1)+'" data-vf="pauta" placeholder="O que vamos tratar neste encontro"'+d+'>'+esc(v.pauta||'')+'</textarea>'):'')+
+    (v.status==='agendada'?'<div class="nota-box">'+(v.data>=hoje()?'Esta visita está marcada. O cliente vê a data e a pauta no portal.'+agDica(v.consultores):'A data desta visita já passou e ela segue como agendada.')+'</div>'+visPrep(v,c,pe)+campo('Pauta (o cliente vê)','<textarea class="input" rows="'+Math.max(3,String(v.pauta||'').split('\n').length+1)+'" data-vf="pauta" placeholder="O que vamos tratar neste encontro"'+d+'>'+esc(v.pauta||'')+'</textarea>'):'')+
     '<div class="vn-h"><h2>Resumo da visita</h2><span class="salvo-i" id="vis_salvo"></span><span class="grow"></span>'+(SR&&pe?'<button class="btn btn-sm btn-soft" data-x="vis-ditar" id="vis_mic">'+IC.mic+'<span>Ditar</span></button>':'')+'</div>'+
     '<textarea class="vis-notas" id="vis_notas" placeholder="Escreva com as suas palavras o que aconteceu: o que foi tratado, o que você observou, o que ficou combinado e com quem. Pode ser em tópicos, do jeito que sair.&#10;&#10;Quanto mais nomes, datas e combinados você colocar, mais fiel fica o relatório."'+d+'>'+esc(v.notas||'')+'</textarea>'+
     (pe?'<div class="vis-cta"><button class="btn btn-primary lg" data-x="vis-gerar">'+IC.ia+(V.rel?'Gerar o relatório de novo':'Gerar o relatório')+'</button><span class="small soft">O Hub organiza o resumo no relatório padrão da Lidera e separa as ações de cada lado. Nada vai para o cliente antes de você revisar e publicar.</span></div>':'')+
     '<details class="vis-int"'+(v.notas_internas?' open':'')+'><summary>Anotações internas (não entram no relatório)</summary><textarea class="input" rows="4" data-vf="notas_internas" placeholder="Percepções para a equipe, cuidados, bastidores."'+d+'>'+esc(v.notas_internas||'')+'</textarea></details>'+
     '</div><aside class="vis-side">'+secao('Dados da visita',
       '<div class="f2">'+campo('Data','<input class="input sm" type="date" data-vf="data" value="'+esc(v.data)+'"'+d+'>')+campo('Hora','<input class="input sm" type="time" data-vf="hora" value="'+esc(v.hora?String(v.hora).slice(0,5):'')+'"'+d+'>')+'</div>'+
+      (v.hora?campo('Duração','<select class="input sm" data-vf="duracao_min"'+d+'>'+agDurOpts(v.duracao_min||AG_DUR[v.tipo]||60)+'</select>'):'')+
+      campo('Local','<input class="input sm" data-vf="local" value="'+esc(v.local||'')+'" placeholder="Endereço ou link da reunião"'+d+'>')+
       campo('Tipo de encontro','<select class="input sm" data-vf="tipo"'+d+'>'+Object.keys(TIPO_VIS).map(k=>'<option value="'+k+'"'+(v.tipo===k?' selected':'')+'>'+TIPO_VIS[k]+'</option>').join('')+'</select>')+
       campo('Modelo do relatório','<select class="input sm" data-vf="modelo"'+d+'>'+Object.keys(MODELO_REL).map(k=>'<option value="'+k+'"'+(v.modelo===k?' selected':'')+'>'+MODELO_REL[k]+'</option>').join('')+'</select>')+
       (v.modelo!=='relatorio'?campo(v.modelo==='conversa'?'Com quem foi a conversa':'Quem foi acompanhado','<input class="input sm" data-vf="foco" value="'+esc(v.foco||'')+'" placeholder="Nome da pessoa"'+d+'>'):'')+
@@ -3005,7 +3018,7 @@ AX['vis-menu']=(id,el)=>{const v=V.v,c=V.c;const it=[];if(v.status!=='agendada')
   if(v.relatorio_status==='publicado')it.push({t:'Tirar do portal do cliente',ico:IC.hide,f:async()=>{if(!await confirmar('Tirar do portal?','O cliente deixa de ver este relatório. As ações continuam na lista.',{ok:'Tirar do portal'}))return;await visSalvar({relatorio_status:'finalizado'});visRender(true);}});
   if(v.relatorio_status==='finalizado'||v.relatorio_status==='publicado')it.push({t:'Reabrir como rascunho',ico:IC.pencil,f:async()=>{await visSalvar({relatorio_status:'rascunho'});visRender(true);}});
   it.push({t:v.status==='cancelada'?'Reativar a visita':'Cancelar a visita',ico:IC.x,f:async()=>{await visSalvar({status:v.status==='cancelada'?'agendada':'cancelada'});visRender(true);}},'-',
-    {t:'Excluir a visita',ico:IC.trash,danger:true,f:async()=>{if(!await confirmar('Excluir a visita?','O resumo, o relatório e as ações em rascunho são apagados. As ações já liberadas continuam na lista do cliente.',{danger:true,ok:'Excluir'}))return;await sb.from('hub_tarefas').delete().eq('visita_id',v.id).eq('rascunho',true);const {error}=await sb.from('hub_visitas').delete().eq('id',v.id);if(error)return toast(error.message,{erro:true});C.visitas=C.visitas.filter(x=>x.id!==v.id);V.v=null;toast('Visita excluída');go('c',c.id,'visitas');}});menu(el,it,{alinhar:'dir'});};
+    {t:'Excluir a visita',ico:IC.trash,danger:true,f:async()=>{if(!await confirmar('Excluir a visita?','O resumo, o relatório e as ações em rascunho são apagados. As ações já liberadas continuam na lista do cliente.',{danger:true,ok:'Excluir'}))return;await sb.from('hub_tarefas').delete().eq('visita_id',v.id).eq('rascunho',true);const {error}=await sb.from('hub_visitas').delete().eq('id',v.id);if(error)return toast(error.message,{erro:true});C.visitas=C.visitas.filter(x=>x.id!==v.id);V.v=null;agSync(v.id);toast('Visita excluída');go('c',c.id,'visitas');}});menu(el,it,{alinhar:'dir'});};
 window.addEventListener('beforeunload',()=>{if(V.sujo)relSalvarAgora();});
 
 
@@ -3380,6 +3393,45 @@ async function pagsRender(c,el){el.innerHTML='<div class="arqs-g"><aside class="
     (nPess?'<div class="small soft" style="margin-top:12px">As fichas individuais dos colaboradores estão na aba <a class="lk" data-x="ir" data-r="c" data-id="'+c.id+'" data-e="pessoas">Pessoas</a>.</div>':'');}
 
 
+/* ===================== consultoria: agenda do Google de cada pessoa da equipe ===================== */
+// Cada pessoa liga a própria conta. A função hub-drive cria nela a agenda "Lidera · Consultoria" e mantém ali
+// as visitas marcadas em que a pessoa está escalada. O Hub não lê nem mexe nos outros compromissos.
+const AG={eu:null,con:new Set(),ok:false,fila:{},nome:'Lidera · Consultoria'};
+const AG_CAMPOS=['data','hora','duracao_min','tipo','titulo','foco','local','participantes','consultores','status','pauta'];
+const AG_DUR={visita:120,online:60,conversa:60,treinamento:180,outro:60};
+const AG_DURS=[[30,'30 min'],[60,'1 hora'],[90,'1h30'],[120,'2 horas'],[180,'3 horas'],[240,'4 horas'],[480,'8 horas']];
+function agDurOpts(sel){sel=+sel||0;return AG_DURS.map(d=>'<option value="'+d[0]+'"'+(d[0]===sel?' selected':'')+'>'+d[1]+'</option>').join('');}
+const agMsg=m=>String(m||'').replace(/^Google Agenda: /,'');
+async function agCarregar(){try{const j=await fn('/agenda/status');AG.eu=j.eu||{conectado:false};AG.con=new Set(j.conectados||[]);AG.nome=j.agenda||AG.nome;AG.ok=true;}catch(e){AG.ok=false;}
+  const el=$('#ag_faixa');if(el)el.outerHTML=agFaixa();if(window.AG_VOLTA)agVolta();return AG;}
+function agPrimeiro(id){const m=(S.membros||[]).find(x=>x.user_id===id);return m?String(m.nome||m.email||'').split(' ')[0]:'';}
+function agNomes(ids){const n=(ids||[]).filter(id=>AG.con.has(id)).map(agPrimeiro).filter(Boolean);return n.length>1?n.slice(0,-1).join(', ')+' e '+n[n.length-1]:(n[0]||'');}
+// frase curta para a tela da visita e para a janela de agendar
+function agDica(ids){const n=agNomes(ids);return n?' Entra também na agenda do Google de '+esc(n)+'.':'';}
+function agSync(vid,avisar){if(!AG.con.size||!vid)return;clearTimeout(AG.fila[vid]);AG.fila[vid]=setTimeout(async()=>{delete AG.fila[vid];
+  try{const j=await fn('/agenda/sync',{visita_id:vid});if(j.erros&&j.erros.length)toast('Agenda do Google: '+agMsg(j.erros[0]),{erro:true,ms:8000});else if(avisar&&j.criados){const n=agNomes(j.quem);if(n)toast('Entrou na agenda do Google de '+n+'.');}}
+  catch(e){toast('Agenda do Google: '+agMsg(e.message),{erro:true,ms:8000});}},avisar?60:2500);}
+function agOrfaos(){if(AG.con.size)fn('/agenda/sync',{orfaos:true}).catch(()=>{});}
+async function agTudo(){try{const j=await fn('/agenda/sync',{todas:true});if(j.erros&&j.erros.length){toast('Agenda do Google: '+agMsg(j.erros[0]),{erro:true,ms:8000});return j;}
+    const p=[];if(j.criados)p.push(j.criados+(j.criados===1?' visita entrou':' visitas entraram'));if(j.atualizados)p.push(j.atualizados+(j.atualizados===1?' foi atualizada':' foram atualizadas'));if(j.removidos)p.push(j.removidos+(j.removidos===1?' saiu':' saíram'));
+    toast(p.length?'Agenda do Google: '+p.join(', ')+'.':'A sua agenda do Google já está em dia.');return j;}catch(e){toast('Agenda do Google: '+agMsg(e.message),{erro:true,ms:8000});return null;}}
+async function agVolta(){const c=window.AG_VOLTA;window.AG_VOLTA=null;if(!c)return;
+  const M={cancelado:'A conexão com o Google Agenda foi cancelada.',semperm:'O Google não liberou a permissão de agenda. Conecte de novo e deixe marcada a caixa que fala em agendas.',api:'A API do Google Agenda não está ativada no projeto Google da Lidera.',erro:'Não deu para concluir a conexão com o Google Agenda. Tente de novo.'};
+  if(c!=='ok')return toast(M[c]||M.erro,{erro:true,ms:9000});toast('Google Agenda conectada. Levando as visitas marcadas…');await agTudo();}
+function agFaixa(){if(!AG.ok||!S.papel||S.papel==='leitor')return '<div id="ag_faixa"></div>';const eu=AG.eu||{};let t,s,b,cls='';
+  if(!eu.conectado){t='Leve as visitas para a sua agenda do Google';s='Conecte a sua conta uma vez. Toda visita marcada em que você estiver escalado entra, muda e sai da sua agenda sozinha.';b='<button class="btn btn-primary" data-x="ag-conectar">Conectar Google Agenda</button>';}
+  else if(eu.erro){cls=' erro';t='A ligação com a sua agenda do Google caiu';s=esc(agMsg(eu.erro));b='<button class="btn btn-primary" data-x="ag-conectar">Conectar de novo</button>';}
+  else{cls=' on';t='Google Agenda conectada';s=esc(eu.email||'')+(eu.email?' · ':'')+'as visitas em que você está escalado ficam na agenda “'+esc(AG.nome)+'”.';b='<button class="btn btn-soft" data-x="ag-tudo">Sincronizar agora</button><button class="btn btn-ghost" data-x="ag-menu" aria-label="Mais opções">'+IC.dots+'</button>';}
+  const eq=(S.membros||[]).filter(m=>m.papel!=='leitor');
+  const equipe=(S.papel==='admin'||S.papel==='editor')&&eq.length>1?'<div class="ag-eq"><span class="ag-eql">Equipe</span>'+eq.map(m=>{const on=AG.con.has(m.user_id);return '<span class="ag-p'+(on?' on':'')+'" title="'+(on?'Agenda conectada':'Ainda não conectou a agenda')+'">'+(on?IC.check:'')+esc(agPrimeiro(m.user_id))+'</span>';}).join('')+'</div>':'';
+  return '<div class="ag-faixa'+cls+'" id="ag_faixa"><span class="ag-i">'+IC.calendario+'</span><div class="ag-t"><b>'+t+'</b><span>'+s+'</span>'+equipe+'</div><div class="ag-b">'+b+'</div></div>';}
+AX['ag-conectar']=async(id,el)=>{if(el&&el.tagName==='BUTTON')el.disabled=true;try{const j=await fn('/agenda/url');location.href=j.url;}catch(e){if(el&&el.tagName==='BUTTON')el.disabled=false;toast(e.message,{erro:true});}};
+AX['ag-tudo']=async(id,el)=>{if(el)el.disabled=true;await agTudo();if(el)el.disabled=false;agCarregar();};
+AX['ag-menu']=(id,el)=>menu(el,[{t:'Abrir o Google Agenda',ico:IC.open,f:()=>window.open('https://calendar.google.com/','_blank','noopener')},{t:'Trocar de conta do Google',ico:IC.calendario,f:()=>AX['ag-conectar']()},'-',
+  {t:'Desconectar',ico:IC.x,danger:true,f:async()=>{if(!await confirmar('Desconectar o Google Agenda?','As visitas deixam de entrar na sua agenda. A agenda “'+AG.nome+'”, criada pelo Hub, sai da sua conta do Google. Os seus outros compromissos não são tocados.',{ok:'Desconectar',danger:true}))return;
+    try{await fn('/agenda/desconectar',{apagar:true});toast('Google Agenda desconectada.');}catch(e){toast(e.message,{erro:true});}agCarregar();}}],{alinhar:'dir'});
+
+
 /* ===================== configurações: membros, Google Drive, aparência ===================== */
 async function viewConfig(aba){destruirEditor();S.pagina=null;renderTopActions();setCrumbs([{t:'Configurações',go:'config',ico:IC.gear}]);document.title='Configurações · Hub';aba=aba||'membros';
   const tabs=[['membros','Membros'],['drive','Google Drive'],['aparencia','Aparência'],['sobre','Sobre']];
@@ -3423,6 +3475,7 @@ async function bootApp(){temaAplicar();
   if(h.indexOf('type=recovery')>=0){await sleep(400);telaNovaSenha();return;}
   if(h.indexOf('access_token')>=0){await sleep(600);history.replaceState(null,'',location.pathname);}
   if(location.search.indexOf('drive=ok')>=0){history.replaceState(null,'',location.pathname+'#config/drive');toast('Google Drive conectado!');}
+  const agq=location.search.match(/[?&]agenda=(\w+)/);if(agq){history.replaceState(null,'',location.pathname+'#agenda');window.AG_VOLTA=agq[1];}
   const en=h.match(/^#entrar\/([\w-]{20,60})/);if(en){await entrarPorLink(en[1]);return;}
   let session=null;try{session=(await sb.auth.getSession()).data.session;}catch(e){}
   if(!session){let ch=null;try{ch=localStorage.getItem('hub_chave');}catch(e){}if(ch){await entrarPorLink(ch,true);return;}showLogin();return;}
