@@ -57,7 +57,7 @@
       </div>
       <div class="nav-sec" id="nav_fav" style="margin-top:6px"></div>
       <div class="nav-sec" id="nav_pag">
-        <div class="nav-lbl"><span>Páginas</span><button class="ic-btn" onclick="novaPagina(null)" title="Nova página" data-ic="plus"></button></div>
+        <div class="nav-lbl nav-tg" onclick="navPagTg()" title="Mostrar ou esconder as páginas"><span class="nav-tgl"><span class="nav-ch" data-ic="chev"></span><span>Páginas</span><span class="nav-n" id="nav_pag_n"></span></span><button class="ic-btn" onclick="event.stopPropagation();navPagTg(true);novaPagina(null)" title="Nova página" data-ic="plus"></button></div>
         <div id="nav_tree" class="tree"></div>
       </div>
       <div class="nav-sec nav-bottom">

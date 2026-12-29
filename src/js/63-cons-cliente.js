@@ -35,7 +35,7 @@ function cliGeral(c,s,pe){const tk=tkDe(c.id);const abL=tk.filter(t=>t.lado==='l
   const sent=[[1,'Vai bem','ok'],[2,'Pede atenção','at'],[3,'Em risco','cr']];const mais='<a class="sec-l" data-x="ir" data-r="c" data-id="'+c.id+'" data-e="acoes">ver todas</a>';
   const lista=(l,lado)=>(l.length?'<div class="tks">'+l.slice(0,6).map(t=>tkLinha(t,{lado:false})).join('')+'</div>'+(l.length>6?'<div class="mais soft">e mais '+(l.length-6)+'</div>':''):'<div class="vz">Nada em aberto.</div>')+(pe?tkRapida(c.id,lado):'');
   return (c.status==='prospecto'?cliFunil(c,pe):cliPassos(c,pe))+(c.objetivo?'<div class="cli-obj"><span>Objetivo do trabalho</span><p>'+esc(c.objetivo)+'</p></div>':'')+
-    (s.nivel>=0?'<div class="sinais">'+s.sinais.map(x=>'<span class="sinal n'+x.n+'"><i></i>'+esc(x.t)+'</span>').join('')+'</div>':'')+
+    (s.nivel>=0?'<div class="sinais">'+s.sinais.map(x=>'<span class="sinal n'+x.n+'"><i></i>'+esc(x.t)+'</span>').join('')+'</div>':'')+jnSecao(c,pe)+
     '<div class="g2"><div>'+secao('Com a Lidera <span class="sec-n">'+abL.length+'</span>',lista(abL,'lidera'),mais)+secao('Com o cliente <span class="sec-n">'+abC.length+'</span>',lista(abC,'cliente'),mais)+'</div><div>'+
     secao('Visitas','<div class="viss">'+(s.prox?visLinha(s.prox):'<div class="vz">Nenhuma visita marcada.'+(pe?' <a class="lk" data-x="vis-nova" data-id="'+c.id+'">Agendar</a>':'')+'</div>')+(s.ult?visLinha(s.ult):'')+'</div>','<a class="sec-l" data-x="ir" data-r="c" data-id="'+c.id+'" data-e="visitas">ver todas</a>')+
     cliResCard(c)+secao('Como você sente este cliente','<div class="sent">'+sent.map(x=>'<button class="'+x[2]+(c.sentimento===x[0]?' on':'')+'" data-x="cli-sent" data-id="'+x[0]+'"'+(pe?'':' disabled')+'><i></i>'+x[1]+'</button>').join('')+'</div><div class="small soft" style="margin-top:6px">A leitura de quem está no dia a dia entra na saúde do cliente. O cliente não vê.</div>')+
@@ -43,8 +43,9 @@ function cliGeral(c,s,pe){const tk=tkDe(c.id);const abL=tk.filter(t=>t.lado==='l
     (c.pagina_id?secao('Páginas e documentos',cliPagLk(c)+'<div class="small soft" style="margin-top:4px">Atas, perfis e materiais deste cliente que já estavam no Hub.</div>'):'')+
     secao('Linha do tempo','<div class="atvs" id="cli_tl"><div class="vz">Carregando…</div></div>')+'</div></div>';}
 AX['cli-sent']=async id=>{const cid=cliRota();const c=cCli(cid);if(!c)return;await cliSalvar(cid,{sentimento:c.sentimento===+id?null:+id});viewCliente(true);};
-async function cliTimeline(cid){const {data}=await sb.from('hub_atividade').select('*').eq('cliente_id',cid).order('em',{ascending:false}).limit(25);const el=$('#cli_tl');if(!el||cliRota()!==cid)return;
-  el.innerHTML=(data||[]).length?data.map(a=>atvLinha(a,false)).join(''):'<div class="vz">O que acontecer por aqui aparece nesta linha do tempo: relatórios publicados, ações concluídas, acessos do cliente.</div>';}
+async function cliTimeline(cid){const {data}=await sb.from('hub_atividade').select('*').eq('cliente_id',cid).order('em',{ascending:false}).limit(40);const el=$('#cli_tl');if(!el||cliRota()!==cid)return;const c=cCli(cid);
+  const it=(data||[]).map(a=>({em:String(a.em),h:atvLinha(a,false)})).concat(c?jnLinhas(c):[]).sort((a,b)=>b.em.localeCompare(a.em));
+  el.innerHTML=it.length?it.map(x=>x.h).join(''):'<div class="vz">O que acontecer por aqui aparece nesta linha do tempo: marcos da jornada, encontros, relatórios publicados, ações concluídas, acessos do cliente.</div>';}
 
 // ---------- visitas ----------
 function cliVisitas(c,pe){const vs=visDe(c.id).slice().sort((a,b)=>b.data.localeCompare(a.data));const h=hoje();const fut=vs.filter(v=>v.status==='agendada'&&v.data>=h).reverse(),pas=vs.filter(v=>!(v.status==='agendada'&&v.data>=h));

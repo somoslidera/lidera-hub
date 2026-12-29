@@ -4,7 +4,10 @@ function filhosDe(pid){return S.tree.filter(n=>(n.parent_id||null)===(pid||null)
 function ancestrais(id){const out=[];let n=S.byId[id];let g=0;while(n&&n.parent_id&&g++<40){n=S.byId[n.parent_id];if(n)out.unshift(n);}return out;}
 function tituloDe(n){return (n&&n.titulo)||'Sem título';}
 
-function renderTree(){const el=$('#nav_tree');if(!el)return;const raiz=filhosDe(null);
+// a lista de páginas do menu fica recolhida; a flecha ao lado de "Páginas" abre e fecha (a escolha fica guardada no aparelho)
+function navPagTg(abre){const el=$('#nav_pag');if(!el)return;const ab=abre===true?true:el.classList.contains('fechada');el.classList.toggle('fechada',!ab);try{localStorage.setItem('hub_nav_pag',ab?'1':'0');}catch(e){}if(ab)marcarAtivo();}
+(function(){const el=document.getElementById('nav_pag');let ab=false;try{ab=localStorage.getItem('hub_nav_pag')==='1';}catch(e){}if(el&&!ab)el.classList.add('fechada');})();
+function renderTree(){const el=$('#nav_tree');if(!el)return;const raiz=filhosDe(null);const nn=$('#nav_pag_n');if(nn)nn.textContent=raiz.length||'';
   el.innerHTML=raiz.length?raiz.map(n=>nodeHTML(n,0)).join(''):'<div class="vazio">Nenhuma página ainda.</div>';
   marcarAtivo();}
 function nodeHTML(n,nivel){const kids=filhosDe(n.id);const aberto=!!S.open[n.id];const pad=4+nivel*14;const pe=podeEditar();

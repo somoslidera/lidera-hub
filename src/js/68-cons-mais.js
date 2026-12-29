@@ -94,7 +94,7 @@ function cliVig(c){if(!c.fim)return '';const d=dObj(c.fim);return 'contrato até
 // ---------- prospectos: etapa e próximo passo (ficam em hub_clientes.dados.funil) ----------
 const FUNIL=[['contato','Primeiro contato'],['diagnostico','Diagnóstico'],['proposta','Proposta enviada'],['negociacao','Negociação']];
 const fnDe=c=>{const f=Object.assign({etapa:'contato',passo:'',data:''},(c.dados||{}).funil||{});if(!FUNIL.some(x=>x[0]===f.etapa))f.etapa='contato';return f;};
-const fnSalvar=(cid,patch)=>{const c=cCli(cid);return cliSalvar(cid,{dados:Object.assign({},c.dados||{},{funil:Object.assign({},fnDe(c),patch)})});};
+const fnSalvar=(cid,patch)=>{const c=cCli(cid);const d=Object.assign({},c.dados||{},{funil:Object.assign({},fnDe(c),patch)});if(patch.etapa)d.jornada=jnMarcar(c,patch.etapa);return cliSalvar(cid,{dados:d});};
 function funilHTML(cls){const h=hoje();return '<div class="funil">'+FUNIL.map((e,k)=>{const l=cls.filter(c=>fnDe(c).etapa===e[0]);
   return '<div class="fn-col"><div class="fn-ch"><b>'+e[1]+'</b><i>'+l.length+'</i></div>'+(l.length?l.map(c=>{const f=fnDe(c);const atr=f.data&&f.data<h;
     return '<a class="fn-c" data-x="ir" data-r="c" data-id="'+c.id+'"><div class="fn-ct">'+cliIcone(c)+'<b>'+esc(c.nome)+'</b></div><div class="fn-ps'+(f.passo?'':' sem')+'">'+esc(f.passo||'Sem próximo passo definido')+'</div>'+
@@ -107,7 +107,7 @@ function cliFunil(c,pe){const f=fnDe(c);const d=pe?'':' disabled';const atr=f.da
     (pe?'<div class="fn-b"><button class="btn btn-primary" data-x="fn-ganhou">'+IC.check+'Fechou: virar cliente ativo</button><button class="btn btn-ghost" data-x="fn-perdeu">Não avançou</button></div>':'')+'</section>';}
 AX['fn-etapa']=async id=>{const cid=cliRota();if(cid&&await fnSalvar(cid,{etapa:id}))viewCliente(true);};
 AX['fn-ganhou']=async()=>{const cid=cliRota();const c=cCli(cid);if(!c)return;if(!await confirmar('Virar cliente ativo?',c.nome+' passa a contar na carteira ativa, com visitas, ações e saúde acompanhadas.'))return;
-  if(await cliSalvar(cid,{status:'ativo',inicio:c.inicio||hoje()})){toast('Cliente ativo. Bom trabalho!');sbBadges();viewCliente(true);}};
+  if(await cliSalvar(cid,{status:'ativo',inicio:c.inicio||hoje(),dados:Object.assign({},c.dados||{},{jornada:jnMarcar(c,'fechamento')})})){toast('Cliente ativo. Bom trabalho!');sbBadges();viewCliente(true);}};
 AX['fn-perdeu']=async()=>{const cid=cliRota();const c=cCli(cid);if(!c)return;if(!await confirmar('Encerrar esta negociação?',c.nome+' vai para Encerrados. O cadastro e os arquivos continuam guardados.'))return;
   if(await cliSalvar(cid,{status:'encerrado'})){sbBadges();viewCliente(true);}};
 AX['ir-funil']=()=>{cfSet('cliSt','prospecto');go('clientes');};
