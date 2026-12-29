@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Hub">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Hub · by Lidera</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231D3573'/%3E%3Ctext x='32' y='45' font-family='system-ui,sans-serif' font-size='38' font-weight='700' fill='%23fff' text-anchor='middle'%3EL%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -77,6 +80,13 @@
     </header>
     <div class="content" id="content"></div>
   </main>
+  <nav class="tabbar" id="tabbar" aria-label="Atalhos do aplicativo">
+    <button class="tb" data-tb="painel" onclick="tbIr('painel')"><span data-ic="home"></span><b>Início</b></button>
+    <button class="tb" data-tb="clientes" onclick="tbIr('clientes')"><span data-ic="clientes"></span><b>Clientes</b></button>
+    <button class="tb-fab" onclick="tbAcoes()" aria-label="Ações rápidas" title="Ações rápidas"><span data-ic="plus"></span></button>
+    <button class="tb" data-tb="tarefas" onclick="tbIr('tarefas')"><span data-ic="tarefa"></span><b>Ações</b><i id="tb_n_tk" style="display:none"></i></button>
+    <button class="tb" data-tb="agenda" onclick="tbIr('agenda')"><span data-ic="calendario"></span><b>Agenda</b></button>
+  </nav>
 </div>
 
 <div id="modais"></div>

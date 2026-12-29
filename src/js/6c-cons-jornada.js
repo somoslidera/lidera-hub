@@ -7,6 +7,8 @@ const jnDe=c=>{const j=(c.dados||{}).jornada||{};return {marcos:Object.assign({}
 const jnBRL=v=>(+v).toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:(+v)%1?2:0,maximumFractionDigits:2});
 // marca a data de um marco comercial, se ainda não tiver (usado quando o prospecto muda de etapa ou fecha)
 function jnMarcar(c,k,quando){const j=jnDe(c);if(JN_COM.includes(k)&&!(j.marcos[k]||{}).data)j.marcos[k]=Object.assign({},j.marcos[k]||{},{data:quando||hoje()});return j;}
+// encontro da fase comercial (enquanto prospecto, ou até o dia do contrato): não fica devendo relatório de visita
+function visComercial(v){const c=cCli(v.cliente_id);if(!c)return false;if(c.status==='prospecto')return true;const f=(jnDe(c).marcos.fechamento||{}).data;return !!f&&v.data<=f;}
 function jnMarco(c,k){if(k==='inicio')return {data:c.inicio||''};if(k==='fim')return {data:c.fim||''};return jnDe(c).marcos[k]||{};}
 function jnPassos(c,pe){const h=hoje();const pros=c.status==='prospecto',enc=c.status==='encerrado',ini=!!c.inicio;const et=pros?fnDe(c).etapa:'';
   const atual=enc?'fim':pros?(et==='negociacao'?'proposta':et):'projeto';const ia=JN.findIndex(x=>x[0]===atual);

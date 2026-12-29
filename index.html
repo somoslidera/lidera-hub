@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Hub">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Hub · by Lidera</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231D3573'/%3E%3Ctext x='32' y='45' font-family='system-ui,sans-serif' font-size='38' font-weight='700' fill='%23fff' text-anchor='middle'%3EL%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1355,6 +1358,36 @@ body.dark .prep{background:linear-gradient(135deg,rgba(96,126,245,.12),rgba(184,
 .atv.jn-l .atv-i{color:var(--pri-ink)}
 @media (max-width:820px){.jn{grid-template-columns:1fr;gap:0}.jn-p{padding:3px 0 16px 38px;min-height:44px}.jn-p::before{left:12px;right:auto;top:30px;bottom:2px;width:2px;height:auto}.jn-x{flex-wrap:wrap}.jn-x time{flex-basis:auto}}
 
+/* ---------- celular: barra de app ---------- */
+.tabbar{display:none}
+.qa{padding-top:2px!important}
+.qa-i{display:flex;align-items:center;gap:14px;width:100%;min-height:62px;padding:8px 4px;background:none;border:none;border-bottom:1px solid var(--surf-line);text-align:left;color:var(--ink);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.qa-i:last-child{border-bottom:none}.qa-i:active{opacity:.6}
+.qa-ic{flex:0 0 42px;height:42px;border-radius:12px;background:var(--pri-bg);color:var(--pri-ink);display:flex;align-items:center;justify-content:center}.qa-ic svg{width:20px;height:20px}
+.qa-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.qa-t b{font-size:15.5px;font-weight:600}.qa-t em{font-style:normal;font-size:13px;color:var(--muted);line-height:1.3}
+.qa-ch{color:var(--soft);display:flex}.qa-ch svg{width:14px;height:14px}
+@media (max-width:860px){
+  .tabbar{display:flex;position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));height:64px;z-index:38;align-items:stretch;padding:0 6px;border-radius:24px;
+    background:linear-gradient(180deg,#1B2C6C 0%,#101B4A 55%,#0B1438 100%);box-shadow:0 14px 30px -8px rgba(6,10,34,.55),0 2px 6px rgba(6,10,34,.3),inset 0 1px 0 rgba(255,255,255,.12);
+    transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .18s;user-select:none;-webkit-user-select:none}
+  body.tecl .tabbar{transform:translateY(140%);opacity:0;pointer-events:none}
+  .tb{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:none;border:none;padding:0;color:rgba(255,255,255,.7);font:inherit;font-size:11px;letter-spacing:.01em;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .15s,transform .12s}
+  .tb span{display:flex}.tb svg{width:22px;height:22px}
+  .tb b{font-weight:500;line-height:1}
+  .tb:active{transform:scale(.94)}
+  .tb.on{color:var(--gold-2)}.tb.on b{font-weight:700}
+  .tb i{position:absolute;top:9px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#E5484D;color:#fff;font-style:normal;font-size:10.5px;font-weight:700;line-height:17px;text-align:center;box-shadow:0 0 0 2px #14215A}
+  .tb-fab{flex:0 0 66px;width:66px;height:66px;margin:-22px 4px 0;align-self:flex-start;border-radius:50%;border:none;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;
+    background:linear-gradient(160deg,#EBD6A6 0%,#CDAA63 55%,#B8934A 100%);color:#0E1842;box-shadow:0 0 0 5px #14215A,0 12px 22px -6px rgba(184,147,74,.6),inset 0 1px 0 rgba(255,255,255,.55);transition:transform .14s}
+  .tb-fab span{display:flex}.tb-fab svg{width:28px;height:28px;stroke-width:2.4}
+  .tb-fab:active{transform:scale(.92)}
+  .cx{padding-bottom:132px}.home{padding-bottom:132px}.cfg{padding-bottom:132px}
+  #toasts{bottom:calc(92px + env(safe-area-inset-bottom))}body.tecl #toasts{bottom:24px}
+  #gr_pill{bottom:calc(88px + env(safe-area-inset-bottom))}body.tecl #gr_pill{bottom:18px}
+  .top-novo{display:none}
+}
+@media (max-width:860px) and (display-mode:standalone){.topbar{padding-top:env(safe-area-inset-top);height:calc(44px + env(safe-area-inset-top))}}
+
 </style>
 </head>
 <body>
@@ -1402,6 +1435,13 @@ body.dark .prep{background:linear-gradient(135deg,rgba(96,126,245,.12),rgba(184,
     </header>
     <div class="content" id="content"></div>
   </main>
+  <nav class="tabbar" id="tabbar" aria-label="Atalhos do aplicativo">
+    <button class="tb" data-tb="painel" onclick="tbIr('painel')"><span data-ic="home"></span><b>Início</b></button>
+    <button class="tb" data-tb="clientes" onclick="tbIr('clientes')"><span data-ic="clientes"></span><b>Clientes</b></button>
+    <button class="tb-fab" onclick="tbAcoes()" aria-label="Ações rápidas" title="Ações rápidas"><span data-ic="plus"></span></button>
+    <button class="tb" data-tb="tarefas" onclick="tbIr('tarefas')"><span data-ic="tarefa"></span><b>Ações</b><i id="tb_n_tk" style="display:none"></i></button>
+    <button class="tb" data-tb="agenda" onclick="tbIr('agenda')"><span data-ic="calendario"></span><b>Agenda</b></button>
+  </nav>
 </div>
 
 <div id="modais"></div>
@@ -1703,7 +1743,7 @@ function nodeHTML(n,nivel){const kids=filhosDe(n.id);const aberto=!!S.open[n.id]
     '</div>'+(aberto?(kids.length?'<div class="tk">'+kids.map(k=>nodeHTML(k,nivel+1)).join('')+'</div>':'<div class="tvazio" style="padding-left:'+(pad+34)+'px">'+(n.tipo==='base'?'Abra a base para ver os itens':'Nenhuma página dentro')+'</div>'):'')+'</div>';}
 function treeToggle(id){S.open[id]=!S.open[id];localStorage.setItem('hub_open',JSON.stringify(S.open));renderTree();}
 function treeRevelar(id){let mudou=false;ancestrais(id).forEach(a=>{if(!S.open[a.id]){S.open[a.id]=true;mudou=true;}});if(mudou){localStorage.setItem('hub_open',JSON.stringify(S.open));renderTree();}else marcarAtivo();}
-function marcarAtivo(){const id=S.rota&&S.rota.tipo==='p'?S.rota.id:null;$$('#nav .tn').forEach(d=>d.classList.toggle('active',d.dataset.id===id));const rt=S.rota?({c:'clientes',v:'clientes'}[S.rota.tipo]||S.rota.tipo):'';$$('.sb-item').forEach(a=>a.classList.toggle('active',!!rt&&a.dataset.rota===rt));
+function marcarAtivo(){const id=S.rota&&S.rota.tipo==='p'?S.rota.id:null;$$('#nav .tn').forEach(d=>d.classList.toggle('active',d.dataset.id===id));const rt=S.rota?({c:'clientes',v:'clientes'}[S.rota.tipo]||S.rota.tipo):'';$$('.sb-item').forEach(a=>a.classList.toggle('active',!!rt&&a.dataset.rota===rt));tbPinta();
   const a=$('#nav_tree .tn.active');if(a&&!ehMobile())a.scrollIntoView({block:'nearest'});}
 function renderFavoritos(){const el=$('#nav_fav');if(!el)return;const favs=S.favoritos.map(f=>S.byId[f.pagina_id]).filter(n=>n&&!n.arquivada);el.style.display=favs.length?'':'none';
   el.innerHTML=favs.length?'<div class="nav-lbl"><span>Favoritos</span></div><div class="tree">'+favs.map(n=>'<div class="tn fav" data-id="'+n.id+'" style="padding-left:4px" onclick="abrirPagina(\''+n.id+'\')"><span class="tslot"><span class="ti">'+iconeDe(n)+'</span></span><span class="tt">'+esc(tituloDe(n))+'</span></div>').join('')+'</div>':'';marcarAtivo();}
@@ -2453,7 +2493,7 @@ Object.assign(IC,{
 });
 
 document.querySelectorAll('[data-ic]').forEach(e=>{if(!e.innerHTML)e.innerHTML=IC[e.dataset.ic]||'';});
-function sbBadges(){const el=$('#sb_n_tk');if(!el||!S.me)return;const vis=new Set(cVisiveis().map(c=>c.id));const n=C.tarefas.filter(t=>vis.has(t.cliente_id)&&!t.rascunho&&t.lado==='lidera'&&t.resp_user===S.me.id&&tkAtrasada(t)).length;el.textContent=n||'';el.style.display=n?'':'none';sbClientes();}
+function sbBadges(){const el=$('#sb_n_tk');if(!el||!S.me)return;const vis=new Set(cVisiveis().map(c=>c.id));const n=C.tarefas.filter(t=>vis.has(t.cliente_id)&&!t.rascunho&&t.lado==='lidera'&&t.resp_user===S.me.id&&tkAtrasada(t)).length;el.textContent=n||'';el.style.display=n?'':'none';tbBadge(n);sbClientes();}
 const C={clientes:[],equipe:[],tarefas:[],visitas:[],ativ:[],ok:false,em:0,p:null,view:null,stale:false};
 const CF=JSON.parse(localStorage.getItem('hub_cf')||'{}');
 function cfSet(k,v){CF[k]=v;try{localStorage.setItem('hub_cf',JSON.stringify(CF));}catch(e){}}
@@ -2668,7 +2708,7 @@ function atvLinha(a,comCliente){const m=ATV[a.tipo]||['registrou',IC.clock];cons
   const r=a.tipo.startsWith('relatorio')?'v':'c';const id=r==='v'?a.ref:a.cliente_id;
   return '<a class="atv '+(a.lado==='cliente'?'cli':'')+'" data-x="ir" data-r="'+r+'" data-id="'+esc(id||'')+'"><span class="atv-i">'+m[1]+'</span><span class="atv-t"><b>'+esc(a.por_nome||(a.lado==='cliente'?'Cliente':'Equipe'))+'</b> '+m[0]+alvo+(comCliente&&c?' <span class="soft">· '+esc(c.nome)+'</span>':'')+'</span><span class="atv-q">'+fmtRel(a.em)+'</span></a>';}
 function visLinha(v,o){o=o||{};const c=cCli(v.cliente_id);const d=dObj(v.data);const rs=v.relatorio_status;
-  const st=v.status==='cancelada'?'<span class="tag gray">Cancelada</span>':v.status==='agendada'?(v.data<hoje()?'<span class="tag orange">Falta registrar</span>':'<span class="tag blue">Agendada</span>'):rs==='publicado'?'<span class="tag green">Publicado</span>':rs==='finalizado'?'<span class="tag purple">Finalizado</span>':rs==='rascunho'?'<span class="tag yellow">Rascunho</span>':'<span class="tag orange">Sem relatório</span>';
+  const st=v.status==='cancelada'?'<span class="tag gray">Cancelada</span>':v.status==='agendada'?(v.data<hoje()?'<span class="tag orange">Falta registrar</span>':'<span class="tag blue">Agendada</span>'):rs==='publicado'?'<span class="tag green">Publicado</span>':rs==='finalizado'?'<span class="tag purple">Finalizado</span>':rs==='rascunho'?'<span class="tag yellow">Rascunho</span>':visComercial(v)?'<span class="tag gray">Reunião comercial</span>':'<span class="tag orange">Sem relatório</span>';
   return '<a class="vis" data-x="ir" data-r="v" data-id="'+v.id+'"><span class="vis-d"><b>'+d.getDate()+'</b><i>'+MESES_C[d.getMonth()]+'</i></span><span class="vis-m"><span class="vis-t">'+(o.cliente&&c?esc(c.nome):esc(v.titulo||TIPO_VIS[v.tipo]))+'</span><span class="vis-s">'+(o.cliente?esc(v.titulo||TIPO_VIS[v.tipo])+' · ':'')+esc(TIPO_VIS[v.tipo])+(v.hora?' · '+esc(String(v.hora).slice(0,5)):'')+((v.consultores||[]).length?' · '+v.consultores.map(u=>esc(membroNome(u,true))).filter(Boolean).join(', '):'')+'</span></span>'+st+'</a>';}
 
 async function viewPainel(manter){if(!S.me)return;C.view=viewPainel;const cr=[{t:'Painel',go:'painel',ico:IC.painel}];if(!await cPronto(cr,'Painel'))return;
@@ -2680,7 +2720,7 @@ async function viewPainel(manter){if(!S.me)return;C.view=viewPainel;const cr=[{t
   const minhas=tks.filter(t=>t.lado==='lidera'&&tkAberta(t)&&t.resp_user===S.me.id).sort(tkOrdem);
   const atrL=tks.filter(t=>t.lado==='lidera'&&tkAtrasada(t)).length,atrC=tks.filter(t=>t.lado==='cliente'&&tkAtrasada(t)).length;
   const abL=tks.filter(t=>t.lado==='lidera'&&tkAberta(t)).length,abC=tks.filter(t=>t.lado==='cliente'&&tkAberta(t)).length;
-  const relPend=vis.filter(v=>v.status==='realizada'&&(v.relatorio_status==='sem'||v.relatorio_status==='rascunho')&&-difDias(v.data)<=60).sort((a,b)=>a.data.localeCompare(b.data));
+  const relPend=vis.filter(v=>v.status==='realizada'&&(v.relatorio_status==='rascunho'||(v.relatorio_status==='sem'&&!visComercial(v)))&&-difDias(v.data)<=60).sort((a,b)=>a.data.localeCompare(b.data));
   const semReg=vis.filter(v=>v.status==='agendada'&&v.data<h).sort((a,b)=>a.data.localeCompare(b.data));
   const prox=vis.filter(v=>v.status==='agendada'&&v.data>=h).sort((a,b)=>(a.data+(a.hora||'')).localeCompare(b.data+(b.hora||''))).slice(0,6);
   const semProx=ativos.filter(c=>!sd[c.id].prox);
@@ -2774,8 +2814,8 @@ function visitaNova(cid,pre){pre=pre||{};const cls=C.clientes.filter(c=>!c.arqui
   if(!cls.length)return toast(C.clientes.some(c=>!c.arquivado)?'Você só tem permissão de leitura.':'Cadastre um cliente primeiro.',{erro:true});
   if(cid&&!cls.some(c=>c.id===cid)){const cx=cCli(cid);return toast(cx&&cx.arquivado?'Este cliente está arquivado. Traga de volta às listas para registrar visitas.':'Você não tem permissão para registrar visita neste cliente.',{erro:true,ms:6000});}
   const eqDe=id=>cEquipe(id).map(e=>e.user_id);
-  const bg=modal('<div class="modal-h">'+(pre.agendar?'Agendar visita':'Nova visita')+'</div><div class="modal-b">'+
-    '<div class="field"><label>Cliente</label><select class="input" id="vn_cli">'+cls.map(c=>'<option value="'+c.id+'"'+(c.id===cid?' selected':'')+'>'+esc(c.nome)+'</option>').join('')+'</select></div>'+
+  const bg=modal('<div class="modal-h">'+(pre.gravar?'Gravar reunião':pre.agendar?'Agendar visita':'Nova visita')+'</div><div class="modal-b">'+
+    '<div class="field"><label>Cliente</label><select class="input" id="vn_cli">'+(cid||cls.length===1?'':'<option value="">Escolha o cliente…</option>')+cls.map(c=>'<option value="'+c.id+'"'+(c.id===cid?' selected':'')+'>'+esc(c.nome)+'</option>').join('')+'</select></div>'+
     '<div class="f2"><div class="field"><label>Data</label><input class="input" type="date" id="vn_data" value="'+(pre.data||hoje())+'"></div><div class="field"><label>Hora (opcional)</label><input class="input" type="time" id="vn_hora"></div></div>'+
     '<div class="f2"><div class="field"><label>Tipo de encontro</label><select class="input" id="vn_tipo">'+Object.keys(TIPO_VIS).map(k=>'<option value="'+k+'">'+TIPO_VIS[k]+'</option>').join('')+'</select></div><div class="field"><label>Duração</label><select class="input" id="vn_dur">'+agDurOpts(AG_DUR.visita)+'</select></div></div>'+
     '<div class="field" id="vn_foco_f" style="display:none"><label>Com quem foi a conversa</label><input class="input" id="vn_foco" placeholder="Nome da pessoa"></div>'+
@@ -2785,12 +2825,12 @@ function visitaNova(cid,pre){pre=pre||{};const cls=C.clientes.filter(c=>!c.arqui
     '</div><div class="modal-f"><button class="btn btn-ghost" onclick="fecharModal()">Cancelar</button><button class="btn btn-primary" id="vn_ok">Salvar</button></div>',{semFoco:true});
   const cons=()=>{const id=$('#vn_cli',bg).value;const eq=eqDe(id);const lista=S.membros.filter(m=>eq.includes(m.user_id)||m.user_id===S.me.id);$('#vn_cons',bg).innerHTML=lista.map(m=>'<label class="chk"><input type="checkbox" class="vn_c" value="'+m.user_id+'"'+(m.user_id===S.me.id||lista.length===1?' checked':'')+'> '+esc(m.nome||m.email)+'</label>').join('');};
   const ehFut=()=>{const d=$('#vn_data',bg).value,h=$('#vn_hora',bg).value;if(d>hoje())return true;if(d<hoje()||!h)return false;const a=new Date();return h>String(a.getHours()).padStart(2,'0')+':'+String(a.getMinutes()).padStart(2,'0');};
-  const st=()=>{const fut=ehFut();$('#vn_st',bg).innerHTML=fut?IC.calendario+'<span>Fica na agenda como visita marcada. O cliente vê a data no portal.'+agDica($$('.vn_c:checked',bg).map(x=>x.value))+'</span>':IC.relatorio+'<span>Ao salvar, você já cai na tela para escrever o resumo e gerar o relatório.</span>';$('#vn_ok',bg).textContent=fut?'Agendar':'Salvar e escrever o resumo';};
+  const st=()=>{const fut=ehFut();$('#vn_st',bg).innerHTML=fut?IC.calendario+'<span>Fica na agenda como visita marcada. O cliente vê a data no portal.'+agDica($$('.vn_c:checked',bg).map(x=>x.value))+'</span>':pre.gravar?IC.mic+'<span>Ao salvar, o gravador já começa. Deixe o celular sobre a mesa, com a tela ligada.</span>':IC.relatorio+'<span>Ao salvar, você já cai na tela para escrever o resumo e gerar o relatório.</span>';$('#vn_ok',bg).textContent=fut?'Agendar':pre.gravar?'Salvar e gravar':'Salvar e escrever o resumo';};
   let durMex=false;$('#vn_dur',bg).onchange=()=>{durMex=true;};$('#vn_cli',bg).onchange=()=>{cons();st();};$('#vn_cons',bg).onchange=st;$('#vn_data',bg).onchange=st;$('#vn_hora',bg).onchange=st;$('#vn_tipo',bg).onchange=e=>{$('#vn_foco_f',bg).style.display=e.target.value==='conversa'?'':'none';if(!durMex)$('#vn_dur',bg).value=AG_DUR[e.target.value]||60;};cons();st();
-  $('#vn_ok',bg).onclick=async()=>{const cli=$('#vn_cli',bg).value,data=$('#vn_data',bg).value;if(!data)return toast('Informe a data.',{erro:true});const tipo=$('#vn_tipo',bg).value;const fut=ehFut();const b=$('#vn_ok',bg);b.disabled=true;
+  $('#vn_ok',bg).onclick=async()=>{const cli=$('#vn_cli',bg).value,data=$('#vn_data',bg).value;if(!cli)return toast('Escolha o cliente.',{erro:true});if(!data)return toast('Informe a data.',{erro:true});const tipo=$('#vn_tipo',bg).value;const fut=ehFut();const b=$('#vn_ok',bg);b.disabled=true;
     const row={cliente_id:cli,data,hora:$('#vn_hora',bg).value||null,tipo,modelo:tipo==='conversa'?'conversa':'relatorio',titulo:$('#vn_tit',bg).value.trim(),foco:tipo==='conversa'?($('#vn_foco',bg).value.trim()||null):null,consultores:$$('.vn_c:checked',bg).map(x=>x.value),duracao_min:+$('#vn_dur',bg).value||null,status:fut?'agendada':'realizada',criado_por:S.me.id};
     const {data:v,error}=await sb.from('hub_visitas').insert(row).select().single();if(error){b.disabled=false;return toast('Não deu para salvar: '+error.message,{erro:true});}
-    C.visitas.unshift(v);fecharModal(bg);if(fut)agSync(v.id,true);if(fut){toast('Visita agendada para '+fmtDia(data));cRedesenhar();}else go('v',v.id);};}
+    C.visitas.unshift(v);fecharModal(bg);if(fut)agSync(v.id,true);if(fut){toast('Visita agendada para '+fmtDia(data));cRedesenhar();}else{if(pre.gravar)GR_AUTO=v.id;go('v',v.id);}};}
 
 // ---------- todas as ações ----------
 async function viewTarefas(manter){C.view=viewTarefas;const cr=[{t:'Ações',go:'tarefas',ico:IC.tarefa}];if(!await cPronto(cr,'Ações'))return;
@@ -3043,8 +3083,8 @@ async function viewVisita(manter){C.view=null;const id=S.rota.id;const cr0=[{t:'
     V.v=vr.data;V.tarefas=tr.data||[];V.audios=ar.data||[];V.rel=V.v.relatorio||null;V.c=cCli(V.v.cliente_id)||{id:V.v.cliente_id,nome:''};V.sujo=false;V.acessos=[];V.resolvidas=((V.v.ia||{}).resolvidas||[]).slice();
     V.aba=['notas','relatorio','acoes'].includes(S.rota.extra)?S.rota.extra:(V.rel?'relatorio':'notas');
     sb.from('hub_cliente_acessos').select('id,nome,nivel,telefone,ativo,chave,conta_propria').eq('cliente_id',V.v.cliente_id).then(x=>{if(V.v&&V.v.id===id)V.acessos=x.data||[];});}
-  visRender();grRecuperar();}
-function visTag(v){const rs=v.relatorio_status;return v.status==='cancelada'?'<span class="tag gray">Cancelada</span>':v.status==='agendada'?'<span class="tag blue">Agendada</span>':rs==='publicado'?'<span class="tag green">Publicado para o cliente</span>':rs==='finalizado'?'<span class="tag purple">Finalizado (só equipe)</span>':rs==='rascunho'?'<span class="tag yellow">Relatório em rascunho</span>':'<span class="tag orange">Sem relatório</span>';}
+  visRender();grRecuperar();if(GR_AUTO===id){GR_AUTO=null;if(cPodeEditar(V.c))grIniciar(V.v,V.c);}}
+function visTag(v){const rs=v.relatorio_status;return v.status==='cancelada'?'<span class="tag gray">Cancelada</span>':v.status==='agendada'?'<span class="tag blue">Agendada</span>':rs==='sem'&&visComercial(v)?'<span class="tag gray">Reunião comercial</span>':rs==='publicado'?'<span class="tag green">Publicado para o cliente</span>':rs==='finalizado'?'<span class="tag purple">Finalizado (só equipe)</span>':rs==='rascunho'?'<span class="tag yellow">Relatório em rascunho</span>':'<span class="tag orange">Sem relatório</span>';}
 function visBotoes(v,pe){if(!pe)return '';const rs=v.relatorio_status;let h='';
   if(v.status==='agendada')h='<button class="btn btn-primary" data-x="vis-realizar">'+IC.check+'Registrar como realizada</button>';
   else if(rs==='rascunho')h='<button class="btn btn-soft" data-x="vis-final" data-id="finalizado">Finalizar só para a equipe</button><button class="btn btn-primary" data-x="vis-final" data-id="publicado">'+IC.enviar+'Publicar para o cliente</button>';
@@ -3769,6 +3809,8 @@ const jnDe=c=>{const j=(c.dados||{}).jornada||{};return {marcos:Object.assign({}
 const jnBRL=v=>(+v).toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:(+v)%1?2:0,maximumFractionDigits:2});
 // marca a data de um marco comercial, se ainda não tiver (usado quando o prospecto muda de etapa ou fecha)
 function jnMarcar(c,k,quando){const j=jnDe(c);if(JN_COM.includes(k)&&!(j.marcos[k]||{}).data)j.marcos[k]=Object.assign({},j.marcos[k]||{},{data:quando||hoje()});return j;}
+// encontro da fase comercial (enquanto prospecto, ou até o dia do contrato): não fica devendo relatório de visita
+function visComercial(v){const c=cCli(v.cliente_id);if(!c)return false;if(c.status==='prospecto')return true;const f=(jnDe(c).marcos.fechamento||{}).data;return !!f&&v.data<=f;}
 function jnMarco(c,k){if(k==='inicio')return {data:c.inicio||''};if(k==='fim')return {data:c.fim||''};return jnDe(c).marcos[k]||{};}
 function jnPassos(c,pe){const h=hoje();const pros=c.status==='prospecto',enc=c.status==='encerrado',ini=!!c.inicio;const et=pros?fnDe(c).etapa:'';
   const atual=enc?'fim':pros?(et==='negociacao'?'proposta':et):'projeto';const ia=JN.findIndex(x=>x[0]===atual);
@@ -3817,6 +3859,38 @@ AX['jn-ed']=id=>{const cid=cliRota();const c=cCli(cid);if(!c)return;if(id==='pro
     if(ok){fecharModal(bg);viewCliente(true);}};
   $('#jn_s',bg).onclick=()=>gravar(false);$('#jn_c',bg).onclick=()=>fecharModal(bg);const bx=$('#jn_x',bg);
   if(bx)bx.onclick=async()=>{if(ex&&!await confirmar('Excluir este marco?','Ele sai da jornada e da linha do tempo do cliente.',{danger:true,ok:'Excluir'}))return;gravar(true);};};
+
+
+/* ===================== celular: barra de app e ações rápidas ===================== */
+// No celular o Hub se comporta como aplicativo: cinco botões fixos embaixo, com as ações do dia a dia no botão central.
+let GR_AUTO=null; // visita recém-criada pelo atalho "Gravar reunião": o gravador liga sozinho ao abrir
+function tbIr(r){sbToggle(false);go(r);}
+function tbPinta(){const t=S.rota?({c:'clientes',v:'clientes'}[S.rota.tipo]||S.rota.tipo):'';$$('#tabbar .tb').forEach(b=>b.classList.toggle('on',b.dataset.tb===t));}
+function tbBadge(n){const el=$('#tb_n_tk');if(el){el.textContent=n>9?'9+':(n||'');el.style.display=n?'':'none';}}
+function tbAcoes(){if(!S.me)return;const cid=cliRota()||(S.rota&&S.rota.tipo==='v'&&V.v?V.v.cliente_id:undefined)||undefined;const am=new Date(Date.now()+864e5);const amanha=am.getFullYear()+'-'+String(am.getMonth()+1).padStart(2,'0')+'-'+String(am.getDate()).padStart(2,'0');
+  const it=[{t:'Gravar reunião',d:'Liga o gravador agora; o relatório sai da gravação',ico:IC.mic,f:()=>visitaNova(cid,{gravar:true})},
+    {t:'Registrar visita',d:'Escrever o resumo e gerar o relatório',ico:IC.visita,f:()=>visitaNova(cid)},
+    {t:'Agendar visita',d:'Marca na agenda da equipe',ico:IC.calendario,f:()=>visitaNova(cid,{agendar:true,data:amanha})},
+    {t:'Nova ação',d:'Uma tarefa para a Lidera ou para o cliente',ico:IC.tarefa,f:()=>acaoNova(cid)}];
+  if(podeGerir())it.push({t:'Novo cliente',d:'Cadastrar um cliente ou prospecto',ico:IC.clientes,f:()=>clienteNovo()});
+  it.push({t:'Buscar',d:'Cliente, página ou arquivo',ico:IC.search,f:()=>buscaAbrir()});
+  const bg=modal('<div class="modal-h">O que você quer fazer?</div><div class="modal-b qa">'+it.map((x,i)=>'<button class="qa-i" data-i="'+i+'"><span class="qa-ic">'+x.ico+'</span><span class="qa-t"><b>'+x.t+'</b><em>'+x.d+'</em></span><span class="qa-ch">'+IC.chev+'</span></button>').join('')+'</div>',{semFoco:true});
+  $$('.qa-i',bg).forEach(b=>b.onclick=()=>{fecharModal(bg);it[+b.dataset.i].f();});}
+// ação avulsa, sem precisar entrar no cliente
+function acaoNova(cid){const cls=C.clientes.filter(c=>!c.arquivado&&cPodeEditar(c)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
+  if(!cls.length)return toast(C.clientes.some(c=>!c.arquivado)?'Você só tem permissão de leitura.':'Cadastre um cliente primeiro.',{erro:true});
+  const bg=modal('<div class="modal-h">Nova ação</div><div class="modal-b">'+
+    '<div class="field"><label>Cliente</label><select class="input" id="an_cli">'+(cls.some(c=>c.id===cid)||cls.length===1?'':'<option value="">Escolha o cliente…</option>')+cls.map(c=>'<option value="'+c.id+'"'+(c.id===cid?' selected':'')+'>'+esc(c.nome)+'</option>').join('')+'</select></div>'+
+    '<div class="field"><label>O que precisa ser feito</label><input class="input" id="an_t" maxlength="200" placeholder="Ex.: enviar a pauta da próxima reunião"></div>'+
+    '<div class="f2"><div class="field"><label>Com quem fica</label><select class="input" id="an_l"><option value="lidera">Lidera</option><option value="cliente">Cliente</option></select></div><div class="field"><label>Prazo (opcional)</label><input class="input" type="date" id="an_p"></div></div>'+
+    '</div><div class="modal-f"><button class="btn btn-ghost" id="an_c">Cancelar</button><button class="btn btn-primary" id="an_ok">Criar ação</button></div>',{semFoco:true});
+  $('#an_c',bg).onclick=()=>fecharModal(bg);
+  $('#an_ok',bg).onclick=async()=>{const cli=$('#an_cli',bg).value;if(!cli)return toast('Escolha o cliente.',{erro:true});const t=$('#an_t',bg).value.trim();if(!t)return toast('Escreva o que precisa ser feito.',{erro:true});const b=$('#an_ok',bg);b.disabled=true;
+    const r=await tkCriar({cliente_id:cli,lado:$('#an_l',bg).value,titulo:t,prazo:$('#an_p',bg).value||null});b.disabled=false;if(!r)return;fecharModal(bg);toast('Ação criada');sbBadges();cRedesenhar();};}
+// com o teclado aberto a barra some, para não cobrir o que se está digitando
+(function(){const campo='input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),textarea,[contenteditable="true"],[contenteditable=""]';
+  document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.matches&&t.matches(campo))document.body.classList.add('tecl');});
+  document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!a||!a.matches||!a.matches(campo))document.body.classList.remove('tecl');},120));})();
 
 
 /* ===================== configurações: membros, Google Drive, aparência ===================== */

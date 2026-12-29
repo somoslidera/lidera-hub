@@ -64,8 +64,8 @@ async function viewVisita(manter){C.view=null;const id=S.rota.id;const cr0=[{t:'
     V.v=vr.data;V.tarefas=tr.data||[];V.audios=ar.data||[];V.rel=V.v.relatorio||null;V.c=cCli(V.v.cliente_id)||{id:V.v.cliente_id,nome:''};V.sujo=false;V.acessos=[];V.resolvidas=((V.v.ia||{}).resolvidas||[]).slice();
     V.aba=['notas','relatorio','acoes'].includes(S.rota.extra)?S.rota.extra:(V.rel?'relatorio':'notas');
     sb.from('hub_cliente_acessos').select('id,nome,nivel,telefone,ativo,chave,conta_propria').eq('cliente_id',V.v.cliente_id).then(x=>{if(V.v&&V.v.id===id)V.acessos=x.data||[];});}
-  visRender();grRecuperar();}
-function visTag(v){const rs=v.relatorio_status;return v.status==='cancelada'?'<span class="tag gray">Cancelada</span>':v.status==='agendada'?'<span class="tag blue">Agendada</span>':rs==='publicado'?'<span class="tag green">Publicado para o cliente</span>':rs==='finalizado'?'<span class="tag purple">Finalizado (só equipe)</span>':rs==='rascunho'?'<span class="tag yellow">Relatório em rascunho</span>':'<span class="tag orange">Sem relatório</span>';}
+  visRender();grRecuperar();if(GR_AUTO===id){GR_AUTO=null;if(cPodeEditar(V.c))grIniciar(V.v,V.c);}}
+function visTag(v){const rs=v.relatorio_status;return v.status==='cancelada'?'<span class="tag gray">Cancelada</span>':v.status==='agendada'?'<span class="tag blue">Agendada</span>':rs==='sem'&&visComercial(v)?'<span class="tag gray">Reunião comercial</span>':rs==='publicado'?'<span class="tag green">Publicado para o cliente</span>':rs==='finalizado'?'<span class="tag purple">Finalizado (só equipe)</span>':rs==='rascunho'?'<span class="tag yellow">Relatório em rascunho</span>':'<span class="tag orange">Sem relatório</span>';}
 function visBotoes(v,pe){if(!pe)return '';const rs=v.relatorio_status;let h='';
   if(v.status==='agendada')h='<button class="btn btn-primary" data-x="vis-realizar">'+IC.check+'Registrar como realizada</button>';
   else if(rs==='rascunho')h='<button class="btn btn-soft" data-x="vis-final" data-id="finalizado">Finalizar só para a equipe</button><button class="btn btn-primary" data-x="vis-final" data-id="publicado">'+IC.enviar+'Publicar para o cliente</button>';

@@ -18,7 +18,7 @@ Object.assign(IC,{
 });
 
 document.querySelectorAll('[data-ic]').forEach(e=>{if(!e.innerHTML)e.innerHTML=IC[e.dataset.ic]||'';});
-function sbBadges(){const el=$('#sb_n_tk');if(!el||!S.me)return;const vis=new Set(cVisiveis().map(c=>c.id));const n=C.tarefas.filter(t=>vis.has(t.cliente_id)&&!t.rascunho&&t.lado==='lidera'&&t.resp_user===S.me.id&&tkAtrasada(t)).length;el.textContent=n||'';el.style.display=n?'':'none';sbClientes();}
+function sbBadges(){const el=$('#sb_n_tk');if(!el||!S.me)return;const vis=new Set(cVisiveis().map(c=>c.id));const n=C.tarefas.filter(t=>vis.has(t.cliente_id)&&!t.rascunho&&t.lado==='lidera'&&t.resp_user===S.me.id&&tkAtrasada(t)).length;el.textContent=n||'';el.style.display=n?'':'none';tbBadge(n);sbClientes();}
 const C={clientes:[],equipe:[],tarefas:[],visitas:[],ativ:[],ok:false,em:0,p:null,view:null,stale:false};
 const CF=JSON.parse(localStorage.getItem('hub_cf')||'{}');
 function cfSet(k,v){CF[k]=v;try{localStorage.setItem('hub_cf',JSON.stringify(CF));}catch(e){}}
