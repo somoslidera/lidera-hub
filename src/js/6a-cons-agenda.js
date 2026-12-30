@@ -1,22 +1,23 @@
 /* ===================== consultoria: agenda do Google de cada pessoa da equipe ===================== */
 // Cada pessoa liga a própria conta. A função hub-drive cria nela a agenda "Lidera · Consultoria" e mantém ali
 // as visitas marcadas em que a pessoa está escalada. O Hub não lê nem mexe nos outros compromissos.
-const AG={eu:null,con:new Set(),ok:false,fila:{},nome:'Lidera · Consultoria'};
-const AG_CAMPOS=['data','hora','duracao_min','tipo','titulo','foco','local','participantes','consultores','status','pauta'];
+const AG={eu:null,con:new Set(),ok:false,fila:{},nome:'Lidera · Consultoria',meet:false};
+const AG_CAMPOS=['data','hora','duracao_min','tipo','titulo','foco','local','participantes','consultores','status','pauta','meet','meet_convidados'];
 const AG_DUR={visita:120,online:60,conversa:60,treinamento:180,outro:60};
 const AG_DURS=[[30,'30 min'],[60,'1 hora'],[90,'1h30'],[120,'2 horas'],[180,'3 horas'],[240,'4 horas'],[480,'8 horas']];
 function agDurOpts(sel){sel=+sel||0;return AG_DURS.map(d=>'<option value="'+d[0]+'"'+(d[0]===sel?' selected':'')+'>'+d[1]+'</option>').join('');}
 const agMsg=m=>String(m||'').replace(/^Google Agenda: /,'');
-async function agCarregar(){try{const j=await fn('/agenda/status');AG.eu=j.eu||{conectado:false};AG.con=new Set(j.conectados||[]);AG.nome=j.agenda||AG.nome;AG.ok=true;}catch(e){AG.ok=false;}
+async function agCarregar(){try{const j=await fn('/agenda/status');AG.eu=j.eu||{conectado:false};AG.con=new Set(j.conectados||[]);AG.nome=j.agenda||AG.nome;AG.meet=!!j.meet;AG.ok=true;}catch(e){AG.ok=false;}
   const el=$('#ag_faixa');if(el)el.outerHTML=agFaixa();if(window.AG_VOLTA)agVolta();return AG;}
 function agPrimeiro(id){const m=(S.membros||[]).find(x=>x.user_id===id);return m?String(m.nome||m.email||'').split(' ')[0]:'';}
 function agNomes(ids){const n=(ids||[]).filter(id=>AG.con.has(id)).map(agPrimeiro).filter(Boolean);return n.length>1?n.slice(0,-1).join(', ')+' e '+n[n.length-1]:(n[0]||'');}
 // frase curta para a tela da visita e para a janela de agendar
 function agDica(ids){const n=agNomes(ids);return n?' Entra também na agenda do Google de '+esc(n)+'.':'';}
-function agSync(vid,avisar){if(!AG.con.size||!vid)return;clearTimeout(AG.fila[vid]);AG.fila[vid]=setTimeout(async()=>{delete AG.fila[vid];
-  try{const j=await fn('/agenda/sync',{visita_id:vid});if(j.erros&&j.erros.length)toast('Agenda do Google: '+agMsg(j.erros[0]),{erro:true,ms:8000});else if(avisar&&j.criados){const n=agNomes(j.quem);if(n)toast('Entrou na agenda do Google de '+n+'.');}}
+// meet: a visita usa (ou acabou de deixar de usar) o Google Meet, então sincroniza mesmo sem agenda pessoal conectada
+function agSync(vid,avisar,meet){if(!vid||(!AG.con.size&&!meet))return;clearTimeout(AG.fila[vid]);AG.fila[vid]=setTimeout(async()=>{delete AG.fila[vid];
+  try{const j=await fn('/agenda/sync',{visita_id:vid});mtVolta(vid,j.meet);if(j.erros&&j.erros.length)toast('Agenda do Google: '+agMsg(j.erros[0]),{erro:true,ms:8000});else if(avisar&&j.criados){const n=agNomes(j.quem);if(n)toast('Entrou na agenda do Google de '+n+'.');}}
   catch(e){toast('Agenda do Google: '+agMsg(e.message),{erro:true,ms:8000});}},avisar?60:2500);}
-function agOrfaos(){if(AG.con.size)fn('/agenda/sync',{orfaos:true}).catch(()=>{});}
+function agOrfaos(){if(AG.con.size||AG.meet)fn('/agenda/sync',{orfaos:true}).catch(()=>{});}
 async function agTudo(){try{const j=await fn('/agenda/sync',{todas:true});if(j.erros&&j.erros.length){toast('Agenda do Google: '+agMsg(j.erros[0]),{erro:true,ms:8000});return j;}
     const p=[];if(j.criados)p.push(j.criados+(j.criados===1?' visita entrou':' visitas entraram'));if(j.atualizados)p.push(j.atualizados+(j.atualizados===1?' foi atualizada':' foram atualizadas'));if(j.removidos)p.push(j.removidos+(j.removidos===1?' saiu':' saíram'));
     toast(p.length?'Agenda do Google: '+p.join(', ')+'.':'A sua agenda do Google já está em dia.');return j;}catch(e){toast('Agenda do Google: '+agMsg(e.message),{erro:true,ms:8000});return null;}}

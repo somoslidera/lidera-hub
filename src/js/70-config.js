@@ -1,9 +1,9 @@
 /* ===================== configurações: membros, Google Drive, aparência ===================== */
 async function viewConfig(aba){destruirEditor();S.pagina=null;renderTopActions();setCrumbs([{t:'Configurações',go:'config',ico:IC.gear}]);document.title='Configurações · Hub';aba=aba||'membros';
-  const tabs=[['membros','Membros'],['drive','Google Drive'],['aparencia','Aparência'],['sobre','Sobre']];
+  const tabs=[['membros','Membros'],['drive','Google Drive'],['meet','Google Meet'],['aparencia','Aparência'],['sobre','Sobre']];
   $('#content').innerHTML='<div class="cfg entra"><h1>Configurações</h1><div class="cfg-tabs">'+tabs.map(t=>'<button class="'+(t[0]===aba?'active':'')+'" onclick="go(\'config\',\''+t[0]+'\')">'+t[1]+'</button>').join('')+'</div><div id="cfg_body"><div class="carregando"><span class="spin"></span></div></div></div>';
   const b=$('#cfg_body');
-  if(aba==='membros')await cfgMembros(b);else if(aba==='drive')await cfgDrive(b);else if(aba==='aparencia')cfgAparencia(b);else cfgSobre(b);}
+  if(aba==='membros')await cfgMembros(b);else if(aba==='drive')await cfgDrive(b);else if(aba==='meet')await cfgMeet(b);else if(aba==='aparencia')cfgAparencia(b);else cfgSobre(b);}
 
 async function cfgMembros(b){const {data}=await sb.from('hub_membros').select('*').order('nome');const mem=data||[];S.membros=mem.slice();if(!S.membros.some(m=>m.user_id===S.me.id))S.membros.push({user_id:S.me.id,email:S.me.email,nome:S.me.nome,papel:S.papel});
   const papel={admin:'Administrador',editor:'Editor',consultor:'Consultor',leitor:'Leitor'};

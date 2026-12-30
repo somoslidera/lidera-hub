@@ -437,7 +437,7 @@ begin
         from hub_tarefas t where t.cliente_id = c.id and t.portal and not t.rascunho and t.status <> 'cancelada' and (v_gestor or t.resp_acesso = a.id)),
     'relatorios', case when v_gestor then (select coalesce(jsonb_agg(jsonb_build_object('id', v.id, 'data', v.data, 'tipo', v.tipo, 'modelo', v.modelo, 'titulo', v.titulo, 'foco', v.foco, 'publicado_em', v.publicado_em, 'conteudo', v.publicado) order by v.data desc, v.publicado_em desc), '[]'::jsonb)
         from hub_visitas v where v.cliente_id = c.id and v.relatorio_status = 'publicado' and v.publicado is not null) else '[]'::jsonb end,
-    'visitas', (select coalesce(jsonb_agg(jsonb_build_object('id', v.id, 'data', v.data, 'hora', v.hora, 'tipo', v.tipo, 'titulo', v.titulo, 'local', v.local, 'pauta', v.pauta) order by v.data, v.hora), '[]'::jsonb)
+    'visitas', (select coalesce(jsonb_agg(jsonb_build_object('id', v.id, 'data', v.data, 'hora', v.hora, 'tipo', v.tipo, 'titulo', v.titulo, 'local', v.local, 'pauta', v.pauta, 'meet_link', case when v.meet then v.meet_link end) order by v.data, v.hora), '[]'::jsonb)
         from hub_visitas v where v.cliente_id = c.id and v.status = 'agendada' and v.data >= (now() at time zone 'America/Sao_Paulo')::date and v_gestor),
     'arquivos', case when v_gestor then (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'drive_id', f.drive_id, 'nome', f.nome, 'mime', f.mime, 'tamanho', f.tamanho, 'caminho', f.caminho, 'origem', f.origem, 'criado_em', f.criado_em, 'enviado_por', f.enviado_por) order by f.criado_em desc), '[]'::jsonb)
         from hub_arquivos f where f.cliente_id = c.id and f.portal) else '[]'::jsonb end
@@ -562,6 +562,28 @@ create index if not exists hub_agenda_eventos_user on hub_agenda_eventos(user_id
 alter table hub_agenda_google  enable row level security;
 alter table hub_agenda_eventos enable row level security;
 revoke all on hub_agenda_google, hub_agenda_eventos from anon, authenticated;
+
+-- ---------- reunião pelo Google Meet ----------
+-- Um evento por visita, na agenda de Consultorias da conta organizadora, com a equipe e o cliente convidados.
+-- meet e meet_convidados são escolhas da tela; meet_link e meet_aviso quem escreve é a Edge Function hub-drive.
+alter table hub_visitas add column if not exists meet boolean not null default false;
+alter table hub_visitas add column if not exists meet_convidados text[] not null default '{}';
+alter table hub_visitas add column if not exists meet_link text;
+alter table hub_visitas add column if not exists meet_aviso text;
+-- sem chave estrangeira de propósito: ao excluir a visita, a linha fica até o evento ser cancelado no Google
+create table if not exists hub_meet_salas (
+  visita_id      uuid primary key,
+  calendario_id  text not null,
+  evento_id      text not null,
+  espaco         text,                       -- spaces/... do Meet: é por ele que a transcrição será ligada à visita
+  link           text,
+  marca          text not null default '',
+  marca_convite  text not null default '',
+  aviso          text,
+  atualizado_em  timestamptz not null default now()
+);
+alter table hub_meet_salas enable row level security;
+revoke all on hub_meet_salas from anon, authenticated;
 
 -- ---------- gravações das visitas e a transcrição de cada trecho ----------
 -- Um registro por trecho transcrito. No gravador do Hub cada trecho é um arquivo no Drive (pasta Gravações do cliente);
