@@ -388,6 +388,9 @@ drop policy if exists hub_arquivos_del on hub_arquivos;
 create policy hub_arquivos_del on hub_arquivos for delete using (case when cliente_id is not null then hub_cli_edita(cliente_id) else (select hub_edita()) end);
 
 -- ---------- portal do cliente (tudo por função: o cliente não lê tabela nenhuma direto) ----------
+-- seção em que a ação aparece no portal do cliente (vazio = lista corrida)
+alter table hub_tarefas add column if not exists grupo text;
+
 create or replace function hub_portal(p_cliente uuid default null, p_previa boolean default false) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare a hub_cliente_acessos; c hub_clientes; v_gestor boolean; v_eu jsonb; v_lista jsonb := '[]'::jsonb;
@@ -427,7 +430,7 @@ begin
                from hub_cliente_equipe e join hub_membros m on m.user_id = e.user_id where e.cliente_id = c.id),
     'pessoas', case when v_gestor then (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'nome', x.nome) order by x.nome), '[]'::jsonb) from hub_cliente_acessos x where x.cliente_id = c.id and x.ativo) else '[]'::jsonb end,
     'tarefas', (select coalesce(jsonb_agg(jsonb_build_object(
-          'id', t.id, 'titulo', t.titulo, 'descricao', t.descricao, 'lado', t.lado, 'prazo', t.prazo, 'prioridade', t.prioridade, 'status', t.status,
+          'id', t.id, 'titulo', t.titulo, 'descricao', t.descricao, 'grupo', t.grupo, 'lado', t.lado, 'prazo', t.prazo, 'prioridade', t.prioridade, 'status', t.status,
           'resp_acesso', t.resp_acesso, 'pede_arquivo', t.pede_arquivo, 'visita_id', t.visita_id, 'criado_em', t.criado_em,
           'concluida_em', t.concluida_em, 'concluida_por_nome', t.concluida_por_nome,
           'resp', coalesce(nullif(t.resp_nome, ''), (select x.nome from hub_cliente_acessos x where x.id = t.resp_acesso), (select m.nome from hub_membros m where m.user_id = t.resp_user), ''),
