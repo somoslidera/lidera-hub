@@ -31,6 +31,7 @@
 //   POST /meet/agenda         (admin)  {id} → escolhe a agenda das reuniões
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { limparEmails, sincronizar, type Resp, type Sala } from "./meet.ts";
+import { coletar } from "./transcricao.ts";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -533,7 +534,9 @@ async function agOrfaos(): Promise<AgRes> {
 }
 
 // ---------- reunião pelo Google Meet (uma conta organizadora, um evento por visita) ----------
-const MT_SCOPES = ["https://www.googleapis.com/auth/calendar.events", "https://www.googleapis.com/auth/calendar.calendarlist.readonly", "https://www.googleapis.com/auth/meetings.space.settings"];
+const MT_LER = "https://www.googleapis.com/auth/meetings.space.readonly"; // ler as transcrições; quem conectou antes dela existir continua marcando reuniões
+const MT_SCOPES = ["https://www.googleapis.com/auth/calendar.events", "https://www.googleapis.com/auth/calendar.calendarlist.readonly", "https://www.googleapis.com/auth/meetings.space.settings", MT_LER];
+const mtLe = (c: Ag) => !!c?.refresh_token && (c.escopos || []).includes(MT_LER);
 async function mtToken(): Promise<string> {
   const c = (await cfg("meet")) || {};
   if (!c.refresh_token) throw new Error("O Google Meet ainda não foi conectado. Um administrador conecta em Configurações.");
@@ -592,6 +595,30 @@ async function mtSyncVisita(visitaId: string): Promise<MtRes | null> {
     return { acao: "nada", avisou: false, link: v?.meet_link || null, aviso: msg, erro: msg };
   }
 }
+// Traz as transcrições novas da sala da visita. Repetir não duplica: o id sai do registro do Google e as lidas ficam anotadas.
+type MtTr = { situacao: "ok" | "andamento" | "nada" | "semperm" | "erro"; novas: number; msg?: string };
+async function mtColetar(visitaId: string): Promise<MtTr> {
+  if (!mtLe(await cfg("meet"))) return { situacao: "semperm", novas: 0 };
+  const { data: sala } = await admin.from("hub_meet_salas").select("espaco,link,lidas").eq("visita_id", visitaId).maybeSingle();
+  const { data: v } = await admin.from("hub_visitas").select("id,cliente_id").eq("id", visitaId).maybeSingle();
+  if (!sala || !v) return { situacao: "nada", novas: 0 };
+  const anotar = (x: Ag) => admin.from("hub_meet_salas").update({ coleta_em: new Date().toISOString(), ...x }).eq("visita_id", visitaId);
+  try {
+    const c = await coletar({ espaco: sala.espaco, link: sala.link, lidas: sala.lidas || [] }, { meet: mtMeet });
+    if (c.novas.length) {
+      const { error } = await admin.from("hub_visita_audios").upsert(c.novas.map((n) => ({
+        visita_id: v.id, cliente_id: v.cliente_id, gravacao: n.gravacao, parte: 1, inicio_s: 0, dur_s: n.dur_s, origem: "meet", nome: "Reunião no Google Meet", status: "pronto", texto: n.texto, modelo: "google-meet", criado_em: n.inicio,
+      })), { onConflict: "gravacao,parte", ignoreDuplicates: true });
+      if (error) throw new Error("A transcrição chegou, mas o Hub não conseguiu guardar: " + error.message);
+    }
+    const { error } = await anotar(c.novas.length ? { lidas: [...(sala.lidas || []), ...c.novas.map((n) => n.nome)] } : {});
+    if (error) throw new Error("O Hub não conseguiu anotar a busca: " + error.message);
+    return { situacao: c.novas.length ? "ok" : c.andamento ? "andamento" : "nada", novas: c.novas.length };
+  } catch (e) {
+    await anotar({}); // conta como tentativa: a próxima fica para daqui a alguns minutos
+    return { situacao: "erro", novas: 0, msg: (e as Error).message || String(e) };
+  }
+}
 async function mtCallback(url: URL) {
   const ir = (c: string) => Response.redirect(appBase() + "?meet=" + c, 302);
   const uid = await agEstadoLer(url.searchParams.get("state") || "", "mt"), code = url.searchParams.get("code");
@@ -610,7 +637,7 @@ async function mtCallback(url: URL) {
   const drv = String(((await cfg("google")) || {}).email || "").toLowerCase();
   if (!email || (drv && email.toLowerCase() !== drv)) return ir("conta"); // a organizadora é a conta da Lidera, não a de uma pessoa
   const antes = (await cfg("meet")) || {};
-  await cfgSet("meet", { refresh_token: j.refresh_token, access_token: j.access_token, expira: Math.floor(Date.now() / 1000) + (j.expires_in || 3600), email, calendario_id: antes.email === email ? antes.calendario_id || null : null, calendario_nome: antes.email === email ? antes.calendario_nome || null : null, em: new Date().toISOString() });
+  await cfgSet("meet", { refresh_token: j.refresh_token, access_token: j.access_token, expira: Math.floor(Date.now() / 1000) + (j.expires_in || 3600), email, escopos: dados, calendario_id: antes.email === email ? antes.calendario_id || null : null, calendario_nome: antes.email === email ? antes.calendario_nome || null : null, em: new Date().toISOString() });
   return ir("ok");
 }
 async function agCallback(url: URL) {
@@ -787,6 +814,19 @@ Deno.serve(async (req) => {
       return erro("Rota não encontrada.", 404);
     }
 
+    if (rota === "/meet/coletar") { // só o agendador do banco, com a chave que fica em hub_config
+      const chave = await cfg("meet_cron"), veio = req.headers.get("x-hub-cron") || "";
+      if (req.method !== "POST" || typeof chave !== "string" || chave.length < 40 || veio !== chave) return erro("Não autorizado.", 401);
+      if (!mtLe(await cfg("meet"))) return json({ ok: true, visitas: 0, semperm: true });
+      const { data: ids, error } = await admin.rpc("hub_meet_pendentes");
+      if (error) return erro(error.message, 500);
+      const t0 = Date.now(), res: MtTr[] = [];
+      for (const id of (ids || []) as string[]) { if (Date.now() - t0 > 50000) break; res.push(await mtColetar(id)); }
+      const erros = res.filter((r) => r.situacao === "erro").map((r) => r.msg);
+      if (erros.length) console.error("meet/coletar:", [...new Set(erros)].join(" | "));
+      return json({ ok: !erros.length, visitas: res.length, novas: res.reduce((s, r) => s + r.novas, 0), erros: erros.length });
+    }
+
     // ----- demais rotas: POST autenticado -----
     const q = await quem(req);
     if (!q) return erro("Não autorizado.", 401);
@@ -850,7 +890,14 @@ Deno.serve(async (req) => {
     if (rota.startsWith("/meet/")) {
       if (q.papel === "leitor") return erro("Só a equipe usa o Google Meet.", 403);
       const c = (await cfg("meet")) || {};
-      if (rota === "/meet/status") return json({ conectado: !!c.refresh_token, email: c.email || "", agenda_id: c.calendario_id || "", agenda: c.calendario_nome || "" });
+      if (rota === "/meet/status") return json({ conectado: !!c.refresh_token, email: c.email || "", agenda_id: c.calendario_id || "", agenda: c.calendario_nome || "", transcricao: mtLe(c) });
+      if (rota === "/meet/transcricao") {
+        const b = await req.json().catch(() => ({}));
+        if (!/^[0-9a-f-]{36}$/i.test(b.visita_id || "")) return erro("visita_id inválido");
+        const { data: v } = await admin.from("hub_visitas").select("cliente_id").eq("id", b.visita_id).maybeSingle();
+        if (!v || !(await podeCli(q, v.cliente_id))) return erro("Sem permissão para esta visita.", 403); // transcrição é só de quem edita o cliente
+        return json(await mtColetar(b.visita_id));
+      }
       if (q.papel !== "admin") return erro("Só administradores conectam o Google Meet.", 403);
       if (rota === "/meet/url") {
         if (!GID || !GSEC) return erro("GOOGLE_CLIENT_ID/SECRET não configurados na função.", 500);

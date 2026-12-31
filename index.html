@@ -1391,6 +1391,7 @@ body.dark .prep{background:linear-gradient(135deg,rgba(96,126,245,.12),rgba(184,
 /* reunião pelo Google Meet */
 .mt-box{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0}
 .mt-box.at{border-color:var(--gold)}
+.mt-tr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-4px 0 14px;padding:0 2px;font-size:13px;color:var(--ink-2);line-height:1.5}.mt-tr>span{flex:1 1 220px}.mt-tr.at>span{border-left:2px solid var(--gold);padding-left:10px}
 .mt-i{display:flex;color:var(--blue)}.mt-i svg{width:22px;height:22px}
 .mt-t{flex:1 1 220px;min-width:0}.mt-t b{display:block;font-weight:600;font-size:14.5px}.mt-t span{display:block;font-size:13px;color:var(--muted);line-height:1.45}
 .mt-b{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -3095,7 +3096,7 @@ async function viewVisita(manter){C.view=null;const id=S.rota.id;const cr0=[{t:'
     V.v=vr.data;V.tarefas=tr.data||[];V.audios=ar.data||[];V.rel=V.v.relatorio||null;V.c=cCli(V.v.cliente_id)||{id:V.v.cliente_id,nome:''};V.sujo=false;V.acessos=[];V.resolvidas=((V.v.ia||{}).resolvidas||[]).slice();
     V.aba=['notas','relatorio','acoes'].includes(S.rota.extra)?S.rota.extra:(V.rel?'relatorio':'notas');
     sb.from('hub_cliente_acessos').select('id,nome,nivel,telefone,ativo,chave,conta_propria').eq('cliente_id',V.v.cliente_id).then(x=>{if(V.v&&V.v.id===id)V.acessos=x.data||[];});}
-  visRender();grRecuperar();if(GR_AUTO===id){GR_AUTO=null;if(cPodeEditar(V.c))grIniciar(V.v,V.c);}}
+  visRender();grRecuperar();mtAbriu();if(GR_AUTO===id){GR_AUTO=null;if(cPodeEditar(V.c))grIniciar(V.v,V.c);}}
 function visTag(v){const rs=v.relatorio_status;return v.status==='cancelada'?'<span class="tag gray">Cancelada</span>':v.status==='agendada'?'<span class="tag blue">Agendada</span>':rs==='sem'&&visComercial(v)?'<span class="tag gray">Reunião comercial</span>':rs==='publicado'?'<span class="tag green">Publicado para o cliente</span>':rs==='finalizado'?'<span class="tag purple">Finalizado (só equipe)</span>':rs==='rascunho'?'<span class="tag yellow">Relatório em rascunho</span>':'<span class="tag orange">Sem relatório</span>';}
 function visBotoes(v,pe){if(!pe)return '';const rs=v.relatorio_status;let h='';
   if(v.status==='agendada')h='<button class="btn btn-primary" data-x="vis-realizar">'+IC.check+'Registrar como realizada</button>';
@@ -3785,7 +3786,7 @@ function grBloco(v,c,pe){if(!pe)return '';const gs=grGrupos(v.id);const aqui=GR.
   else if(GR.on)h+='<div class="gr"><div class="gr-cta"><span class="small soft">Há uma gravação em andamento em outra visita.</span><button class="btn btn-sm btn-soft" data-x="gr-ir">Abrir</button></div></div>';
   else h+='<div class="gr"><div class="gr-cta"><button class="btn btn-primary" data-x="gr-ini"><span class="gr-dot fixo"></span>Gravar a reunião</button><button class="btn btn-soft" data-x="gr-arq">'+IC.upload+'Enviar um áudio</button><span class="small soft">O Hub transcreve a conversa e usa no relatório. Avise quem está na sala de que a reunião será gravada.</span></div></div>';
   h+=GR.envios.filter(e=>e.visita_id===v.id&&!gs.some(g=>g.gid===e.gid)).map(e=>'<div class="gr-it"><span class="arq-i"><span class="spin"></span></span><div class="gr-m"><b>'+esc(e.nome)+'</b><span>'+esc(e.st)+'</span></div></div>').join('');
-  h+=gs.filter(g=>!(aqui&&g.gid===GR.gid)).map(g=>{const n=g.rows.length+g.pend,ok=g.rows.filter(a=>grSt(a)==='pronto').length,er=g.rows.filter(a=>grSt(a)==='erro').length;const a0=g.rows[0],arq=a0&&a0.origem==='arquivo';const dur=g.rows.reduce((s,a)=>s+(a.dur_s||0),0);const tudo=n>0&&ok===n;
+  h+=gs.filter(g=>!(aqui&&g.gid===GR.gid)).map(g=>{const n=g.rows.length+g.pend,ok=g.rows.filter(a=>grSt(a)==='pronto').length,er=g.rows.filter(a=>grSt(a)==='erro').length;const a0=g.rows[0],arq=a0&&a0.origem!=='gravador'&&!!a0.origem;const dur=g.rows.reduce((s,a)=>s+(a.dur_s||0),0);const tudo=n>0&&ok===n;
     const st=er?(er===1?'1 trecho não foi transcrito':er+' trechos não foram transcritos'):tudo?'Transcrita':g.rows.length?'Transcrevendo '+ok+' de '+n:'Enviando…';
     return '<div class="gr-it"><span class="arq-i">'+(tudo||er?IC.mic:'<span class="spin"></span>')+'</span><div class="gr-m"><b>'+esc(arq?a0.nome:'Gravação'+(dur?' de '+grDur(dur):''))+'</b><span>'+fmtRel(g.ini)+(arq&&dur?' · '+grDur(dur):'')+' · <i class="'+(er?'gr-er':tudo?'gr-ok':'')+'">'+st+'</i></span></div>'+
       (er?'<button class="btn btn-sm btn-soft" data-x="gr-tentar" data-id="'+g.gid+'">Tentar de novo</button>':'')+(ok?'<button class="btn btn-sm btn-ghost" data-x="gr-ver" data-id="'+g.gid+'">Ver transcrição</button>':'')+'<button class="ic-btn" data-x="gr-menu" data-id="'+g.gid+'" title="Mais opções">'+IC.dots+'</button></div>';}).join('');
@@ -3807,10 +3808,11 @@ AX['gr-ver']=gid=>{const g=grGrupos(V.v.id).find(x=>x.gid===gid);if(!g)return;co
 AX['gr-menu']=(gid,el)=>{const v=V.v,c=V.c;const g=grGrupos(v.id).find(x=>x.gid===gid);if(!g)return;const arqs=g.rows.filter((a,i,l)=>a.drive_id&&l.findIndex(b=>b.drive_id===a.drive_id)===i);const it=[];
   if(arqs.length&&arqs.length<=6)arqs.forEach((a,i)=>it.push({t:arqs.length>1?'Ouvir a parte '+(i+1):'Ouvir o áudio',ico:IC.open,f:()=>window.open(arqUrl(a.drive_id,'view'),'_blank')}));
   else if(arqs.length)it.push({t:'Abrir a pasta das gravações',ico:IC.folder,f:()=>{A.cid=c.id;A.pasta=GR_PASTA;go('c',c.id,'arquivos');}});
-  it.push({t:'Transcrever de novo',ico:IC.ia,f:async()=>{for(const a of g.rows)await grTranscrever(a,true);toast('Transcrição refeita');}},'-',
-    {t:'Excluir a gravação',ico:IC.trash,danger:true,f:async()=>{if(!await confirmar('Excluir a gravação?','O áudio vai para a lixeira do Google Drive e a transcrição é apagada. O relatório que já foi escrito não muda.',{danger:true,ok:'Excluir'}))return;
+  const meet=g.rows.some(a=>a.origem==='meet'); // veio pronta do Google: não há áudio no Hub para transcrever de novo
+  if(!meet)it.push({t:'Transcrever de novo',ico:IC.ia,f:async()=>{for(const a of g.rows)await grTranscrever(a,true);toast('Transcrição refeita');}},'-');
+  it.push({t:meet?'Excluir a transcrição':'Excluir a gravação',ico:IC.trash,danger:true,f:async()=>{if(!await confirmar(meet?'Excluir a transcrição?':'Excluir a gravação?',(meet?'O texto sai do Hub e não volta sozinho. A gravação continua no Drive da conta da Lidera.':'O áudio vai para a lixeira do Google Drive e a transcrição é apagada.')+' O relatório que já foi escrito não muda.',{danger:true,ok:'Excluir'}))return;
       const r=await sb.from('hub_visita_audios').delete().eq('gravacao',gid);if(r.error)return toast(r.error.message,{erro:true});GR.fila=GR.fila.filter(i=>i.meta.gid!==gid);if(V.v===v)V.audios=(V.audios||[]).filter(a=>a.gravacao!==gid);grPinta();
-      for(const a of arqs){try{await fn('/apagar',{drive_id:a.drive_id});}catch(e){}}toast('Gravação excluída');}});
+      for(const a of arqs){try{await fn('/apagar',{drive_id:a.drive_id});}catch(e){}}toast(meet?'Transcrição excluída':'Gravação excluída');}});
   menu(el,it,{alinhar:'dir'});};
 
 
@@ -3925,16 +3927,34 @@ function mtLer(el){const txt=($('.mt_o',el)||{}).value||'';const outros=mtEmails
   return [...new Set($$('.mt_c:checked',el).map(x=>x.value).concat(outros))];}
 
 // ---------- na tela da visita ----------
+// a transcrição do Meet entra em hub_visita_audios; esta linha só conta em que pé está a busca
+const mtIni=v=>Date.parse(v.data+'T'+(/^\d{2}:\d{2}/.test(v.hora||'')?String(v.hora).slice(0,5):'00:00')+':00-03:00');
+const mtTemTr=v=>(V.v&&V.v.id===v.id?V.audios||[]:[]).some(a=>a.origem==='meet');
+function mtTrLinha(v,pe){if(!pe||!mtLink(v.meet_link)||mtTemTr(v)||Date.now()<mtIni(v))return '';const t=V.mtTr&&V.mtTr.vid===v.id?V.mtTr:{};
+  const passou=Date.now()>mtIni(v)+((v.duracao_min||60)+60)*60000;const b='<button class="btn btn-sm btn-soft" data-x="mt-tr">Buscar agora</button>';
+  const [cl,tx,bt]=t.busca?['','Buscando a transcrição no Google…','']:t.situacao==='semperm'?['at','A transcrição automática ainda não foi liberada.'+(ehAdmin()?' Conecte o Google Meet de novo em Configurações.':' Um administrador precisa conectar o Google Meet de novo.'),'']:
+    t.situacao==='erro'?['at',esc(t.msg||'Não deu para buscar a transcrição.'),b]:t.situacao==='andamento'?['','A reunião ainda está aberta ou o Google está preparando a transcrição.',b]:
+    passou?['at','A transcrição não chegou. Busque de novo ou envie um áudio da reunião.',b]:['','A transcrição entra aqui sozinha alguns minutos depois do fim da reunião.',b];
+  return '<div class="mt-tr'+(cl?' '+cl:'')+'"><span>'+tx+'</span>'+bt+'</div>';}
+async function mtBuscar(manual){const v=V.v;if(!v||(V.mtTr&&V.mtTr.vid===v.id&&V.mtTr.busca))return;const pinta=()=>{const el=$('#mt_bloco');if(el&&V.v===v)el.innerHTML=mtBloco(v,V.c,cPodeEditar(V.c));};
+  V.mtTr={vid:v.id,busca:true};pinta();let r;try{r=await fn('/meet/transcricao',{visita_id:v.id});}catch(e){r={situacao:'erro',msg:e.message};}
+  if(V.v!==v)return;
+  if(r.novas||r.situacao==='nada'){const a=await sb.from('hub_visita_audios').select('*').eq('visita_id',v.id).order('criado_em').order('parte');if(V.v!==v)return;if(a.data)V.audios=a.data;} // "nada" também: o agendador pode ter trazido antes
+  V.mtTr=Object.assign({vid:v.id},r);pinta();grPinta();
+  if(r.novas)toast('A transcrição da reunião chegou.');else if(manual&&!mtTemTr(v))toast(r.situacao==='erro'?r.msg:r.situacao==='semperm'?'A transcrição automática ainda não foi liberada.':r.situacao==='andamento'?'O Google ainda está preparando a transcrição.':'Nenhuma transcrição nova por enquanto.',{erro:r.situacao==='erro'});}
+// ao abrir a visita: só depois da hora marcada, e só enquanto não houver transcrição
+function mtAbriu(){const v=V.v;if(v&&v.meet&&v.status!=='cancelada'&&mtLink(v.meet_link)&&cPodeEditar(V.c)&&!mtTemTr(v)&&Date.now()>mtIni(v)&&Date.now()<mtIni(v)+30*864e5)mtBuscar();}
+AX['mt-tr']=()=>mtBuscar(true);
 function mtBloco(v,c,pe){const l=mtLink(v.meet_link);
   if(!v.meet){if(!pe||!AG.meet||v.status!=='agendada'||v.tipo!=='online'||v.data<hoje())return '';
     return '<div class="mt-box"><span class="mt-i">'+IC.video+'</span><div class="mt-t"><b>Reunião pelo Google Meet</b><span>Cria a sala, envia o convite e já deixa a gravação e a transcrição ligadas.</span></div><button class="btn btn-soft" data-x="mt-abrir">Usar o Google Meet</button></div>';}
   if(v.status==='cancelada')return '';
   const conv=v.meet_convidados||[];const ag=v.status==='agendada';
   return '<div class="mt-box'+(v.meet_aviso?' at':'')+'"><span class="mt-i">'+IC.video+'</span><div class="mt-t"><b>Reunião pelo Google Meet</b><span>'+(v.meet_aviso?esc(v.meet_aviso):l?(conv.length?conv.length+(conv.length===1?' convidado do cliente':' convidados do cliente'):'Ninguém do cliente foi convidado ainda')+(ag?' · mudar data, hora ou convidados avisa todos por e-mail':''):'Criando a sala…')+'</span></div>'+
-    '<div class="mt-b">'+mtBotao(l)+(l?'<button class="btn btn-ghost" data-x="mt-copiar" title="Copiar o link da reunião" aria-label="Copiar o link da reunião">'+IC.link+'</button>':'')+(pe&&ag?(v.meet_aviso||!l?'<button class="btn btn-soft" data-x="mt-tentar">Tentar de novo</button>':'')+'<button class="btn btn-ghost" data-x="mt-menu" aria-label="Mais opções da reunião">'+IC.dots+'</button>':'')+'</div></div>';}
+    '<div class="mt-b">'+mtBotao(l)+(l?'<button class="btn btn-ghost" data-x="mt-copiar" title="Copiar o link da reunião" aria-label="Copiar o link da reunião">'+IC.link+'</button>':'')+(pe&&ag?(v.meet_aviso||!l?'<button class="btn btn-soft" data-x="mt-tentar">Tentar de novo</button>':'')+'<button class="btn btn-ghost" data-x="mt-menu" aria-label="Mais opções da reunião">'+IC.dots+'</button>':'')+'</div></div>'+mtTrLinha(v,pe);}
 AX['mt-copiar']=()=>copiar(mtLink(V.v&&V.v.meet_link),'Link da reunião copiado');
 AX['mt-tentar']=(id,el)=>{if(el)el.disabled=true;agSync(V.v.id,true,true);};
-AX['mt-menu']=(id,el)=>menu(el,[{t:'Mudar os convidados',ico:IC.pessoas,f:()=>AX['mt-abrir']()},'-',{t:'Não usar o Google Meet',ico:IC.x,danger:true,f:async()=>{const v=V.v;if(!await confirmar('Tirar o Google Meet desta reunião?','O evento é cancelado e os convidados recebem o aviso de cancelamento por e-mail. A visita continua marcada no Hub.',{ok:'Tirar o Google Meet',danger:true}))return;if(await visSalvar({meet:false},v)&&V.v===v)visRender(true);}}],{alinhar:'dir'});
+AX['mt-menu']=(id,el)=>menu(el,[{t:'Mudar os convidados',ico:IC.pessoas,f:()=>AX['mt-abrir']()},{t:'Buscar a transcrição agora',ico:IC.mic,f:()=>mtBuscar(true)},'-',{t:'Não usar o Google Meet',ico:IC.x,danger:true,f:async()=>{const v=V.v;if(!await confirmar('Tirar o Google Meet desta reunião?','O evento é cancelado e os convidados recebem o aviso de cancelamento por e-mail. A visita continua marcada no Hub.',{ok:'Tirar o Google Meet',danger:true}))return;if(await visSalvar({meet:false},v)&&V.v===v)visRender(true);}}],{alinhar:'dir'});
 AX['mt-abrir']=()=>{const v=V.v,c=V.c;if(!v)return;if(!v.hora)return toast('Informe a hora da reunião antes de usar o Google Meet.',{erro:true});
   const bg=modal('<div class="modal-h">'+(v.meet?'Convidados da reunião':'Reunião pelo Google Meet')+'</div><div class="modal-b">'+mtCampos(c,v.meet_convidados)+'</div><div class="modal-f"><button class="btn btn-ghost" onclick="fecharModal()">Cancelar</button><button class="btn btn-primary" id="mt_ok">'+(v.meet?'Salvar e avisar':'Criar e convidar')+'</button></div>',{semFoco:true});
   $('#mt_ok',bg).onclick=async()=>{const conv=mtLer(bg);if(!conv)return toast('Confira os e-mails: há um endereço incompleto.',{erro:true});const b=$('#mt_ok',bg);b.disabled=true;if(await visSalvar({meet:true,meet_convidados:conv},v)){fecharModal(bg);if(V.v===v)visRender(true);}else b.disabled=false;};};
@@ -3949,6 +3969,7 @@ function mtVolta(vid,m){if(!m)return;const novo={meet_link:m.link||null,meet_avi
 async function cfgMeet(b){let st={conectado:false};try{st=await fn('/meet/status');}catch(e){st.erro=e.message;}let ags=[];if(st.conectado&&ehAdmin()){try{ags=(await fn('/meet/agendas')).agendas||[];}catch(e){st.erro=e.message;}}
   b.innerHTML='<div class="card"><h3>Google Meet das consultorias</h3><p>As reuniões on-line marcadas no Hub viram um evento na agenda escolhida aqui, com sala do Meet, convite por e-mail, gravação e transcrição. A conta conectada é a organizadora, e as gravações ficam no Drive dela.</p>'+
     '<div style="margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">'+(st.conectado?'<span class="chip" style="background:var(--green-bg);color:var(--green)">● Conectado</span><span class="small muted">'+esc(st.email||'')+'</span>':'<span class="chip" style="background:var(--red-bg);color:var(--red)">● Não conectado</span>')+(st.erro?'<span class="small muted">'+esc(st.erro)+'</span>':'')+'</div>'+
+    (st.conectado&&st.transcricao===false?'<div class="nota-box" style="margin-top:12px">Falta liberar a <b>transcrição automática</b>. '+(ehAdmin()?'Clique em “Conectar de novo” e deixe marcadas todas as permissões.':'Um administrador precisa conectar de novo.')+' Marcar reuniões continua funcionando.</div>':'')+
     (st.conectado&&ehAdmin()?'<div class="field" style="margin-top:14px"><label>Agenda das reuniões</label><select class="input" id="mt_ag"><option value="">Escolha a agenda…</option>'+ags.map(a=>'<option value="'+esc(a.id)+'"'+(a.id===st.agenda_id?' selected':'')+'>'+esc(a.nome)+'</option>').join('')+'</select><div class="small soft" style="margin-top:4px">Vale para as próximas reuniões. As já marcadas continuam na agenda em que foram criadas.</div></div>':'')+
     (ehAdmin()?'<div style="margin-top:14px"><button class="btn btn-primary" id="mt_con">'+(st.conectado?'Conectar de novo':'Conectar o Google Meet')+'</button><div class="small soft" style="margin-top:6px">Use a mesma conta do Google Drive do Hub.</div></div>':'<p style="margin-top:10px">Só administradores conectam o Google Meet.</p>')+'</div>';
   const s=$('#mt_ag',b);if(s)s.onchange=async()=>{if(!s.value)return;try{await fn('/meet/agenda',{id:s.value});AG.meet=true;toast('Agenda das reuniões definida.');}catch(e){toast(e.message,{erro:true,ms:7000});}};

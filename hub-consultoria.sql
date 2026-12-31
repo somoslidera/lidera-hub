@@ -584,6 +584,44 @@ create table if not exists hub_meet_salas (
 );
 alter table hub_meet_salas enable row level security;
 revoke all on hub_meet_salas from anon, authenticated;
+-- transcrições já trazidas: a mesma não entra duas vezes, e a que a equipe apagou não volta sozinha
+alter table hub_meet_salas add column if not exists lidas text[] not null default '{}';
+alter table hub_meet_salas add column if not exists coleta_em timestamptz;
+
+-- Reuniões que podem ter transcrição nova: começaram nos últimos 3 dias; depois da primeira transcrição, só até 6 h do fim
+-- (a sala pode ter sido usada de novo no mesmo dia). Depois disso a busca é pela tela da visita.
+create or replace function hub_meet_pendentes() returns setof uuid language sql stable security definer set search_path = public as $$
+  select x.id from (
+    select v.id, s.lidas, s.coleta_em, coalesce(v.duracao_min, 60) as dur,
+           (v.data + (case when v.hora ~ '^([01][0-9]|2[0-3]):[0-5][0-9]' then left(v.hora, 5) else '00:00' end)::time) at time zone 'America/Sao_Paulo' as ini
+      from hub_meet_salas s join hub_visitas v on v.id = s.visita_id
+     where v.meet and v.status <> 'cancelada'
+  ) x
+  where x.ini <= now() and x.ini > now() - interval '3 days'
+    and (cardinality(x.lidas) = 0 or x.ini + make_interval(mins => x.dur) > now() - interval '6 hours')
+    and (x.coleta_em is null or x.coleta_em < now() - interval '8 minutes')
+  order by x.coleta_em nulls first, x.ini limit 20;
+$$;
+revoke all on function hub_meet_pendentes() from public, anon, authenticated;
+grant execute on function hub_meet_pendentes() to service_role;
+
+-- Chamada a cada 10 minutos pelo agendador: só acorda a função hub-drive quando há reunião esperando.
+-- A chave nasce no banco, em hub_config (que o navegador não lê), e não aparece aqui nem no agendamento.
+insert into hub_config (chave, valor) values ('meet_cron', to_jsonb(replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''))) on conflict (chave) do nothing;
+create or replace function hub_meet_coletar() returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from hub_meet_pendentes()) then return; end if;
+  perform net.http_post(
+    url := 'https://fvcbxorfstqqeewocxkf.supabase.co/functions/v1/hub-drive/meet/coletar',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-hub-cron', (select valor #>> '{}' from hub_config where chave = 'meet_cron')),
+    body := '{}'::jsonb, timeout_milliseconds := 60000);
+end $$;
+revoke all on function hub_meet_coletar() from public, anon, authenticated;
+do $$ begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    perform cron.schedule('hub_meet_10min', '*/10 * * * *', 'select public.hub_meet_coletar()');
+  end if;
+end $$;
 
 -- ---------- gravações das visitas e a transcrição de cada trecho ----------
 -- Um registro por trecho transcrito. No gravador do Hub cada trecho é um arquivo no Drive (pasta Gravações do cliente);
@@ -624,3 +662,6 @@ grant select, insert, update, delete on hub_visita_audios to authenticated;
 revoke all on hub_visita_audios from anon;
 -- janela de um áudio longo lida direto do arquivo inteiro: a IA ouve "sobra_s" segundos além do fim, para não perder a fala da emenda
 alter table hub_visita_audios add column if not exists sobra_s int not null default 0;
+-- 'meet': transcrição trazida do Google Meet, já pronta e sem arquivo de áudio no Hub
+alter table hub_visita_audios drop constraint if exists hub_visita_audios_origem_check;
+alter table hub_visita_audios add constraint hub_visita_audios_origem_check check (origem in ('gravador', 'arquivo', 'meet'));
