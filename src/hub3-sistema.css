@@ -372,6 +372,7 @@ body.dark .prep{background:linear-gradient(135deg,rgba(96,126,245,.12),rgba(184,
 /* reunião pelo Google Meet */
 .mt-box{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0}
 .mt-box.at{border-color:var(--gold)}
+.mt-tr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-4px 0 14px;padding:0 2px;font-size:13px;color:var(--ink-2);line-height:1.5}.mt-tr>span{flex:1 1 220px}.mt-tr.at>span{border-left:2px solid var(--gold);padding-left:10px}
 .mt-i{display:flex;color:var(--blue)}.mt-i svg{width:22px;height:22px}
 .mt-t{flex:1 1 220px;min-width:0}.mt-t b{display:block;font-weight:600;font-size:14.5px}.mt-t span{display:block;font-size:13px;color:var(--muted);line-height:1.45}
 .mt-b{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
