@@ -24,7 +24,13 @@
 //   POST /agenda/status       (equipe) → {eu:{conectado,email,erro}, conectados:[user_id]}
 //   POST /agenda/sync         (equipe) {visita_id} | {todas:true} | {orfaos:true} → cria, atualiza ou remove os eventos
 //   POST /agenda/desconectar  (equipe) {apagar} → esquece a conta; com apagar, remove a agenda criada pelo Hub
+// Google Meet (uma conta organizadora; a regra está em meet.ts; /agenda/sync também cuida dele):
+//   POST /meet/url            (admin)  → {url}  link de autorização (volta em /oauth/callback com state "mt.")
+//   POST /meet/status         (equipe) → {conectado,email,agenda_id,agenda}
+//   POST /meet/agendas        (admin)  → {agendas:[{id,nome}]}  agendas em que a conta pode escrever
+//   POST /meet/agenda         (admin)  {id} → escolhe a agenda das reuniões
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { limparEmails, sincronizar, type Resp, type Sala } from "./meet.ts";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -346,18 +352,18 @@ const b64uLer = (s: string) => atob(s.replace(/-/g, "+").replace(/_/g, "/"));
 const appBase = () => APP_URL.replace(/[?#].*$/, "");
 const voltar = (cod: string) => Response.redirect(appBase() + "?agenda=" + cod, 302);
 
-async function agEstado(uid: string) {
-  const corpo = `ag|${uid}|${Math.floor(Date.now() / 1000) + 900}`;
-  return `ag.${b64u(corpo)}.${await hmac(corpo)}`;
+async function agEstado(uid: string, tipo = "ag") {
+  const corpo = `${tipo}|${uid}|${Math.floor(Date.now() / 1000) + 900}`;
+  return `${tipo}.${b64u(corpo)}.${await hmac(corpo)}`;
 }
-async function agEstadoLer(state: string): Promise<string | null> {
+async function agEstadoLer(state: string, tipo = "ag"): Promise<string | null> {
   const p = state.split(".");
-  if (p.length !== 3 || p[0] !== "ag") return null;
+  if (p.length !== 3 || p[0] !== tipo) return null;
   let corpo = "";
   try { corpo = b64uLer(p[1]); } catch { return null; }
   if ((await hmac(corpo)) !== p[2]) return null;
   const [k, uid, exp] = corpo.split("|");
-  if (k !== "ag" || +exp < Date.now() / 1000 || !/^[0-9a-f-]{36}$/i.test(uid || "")) return null;
+  if (k !== tipo || +exp < Date.now() / 1000 || !/^[0-9a-f-]{36}$/i.test(uid || "")) return null;
   return uid;
 }
 async function agToken(a: Ag): Promise<string> {
@@ -446,11 +452,13 @@ const agSoma = (a: AgRes, b: AgRes) => { a.criados += b.criados; a.atualizados +
 // Deixa os eventos de UMA visita iguais ao que está no Hub. soUser limita a uma pessoa.
 async function agSyncVisita(visitaId: string, soUser?: string): Promise<AgRes> {
   const res = agVazio();
-  const { data: v } = await admin.from("hub_visitas").select("id,cliente_id,data,hora,duracao_min,tipo,titulo,foco,local,participantes,consultores,status,pauta").eq("id", visitaId).maybeSingle();
+  const { data: v } = await admin.from("hub_visitas").select("id,cliente_id,data,hora,duracao_min,tipo,titulo,foco,local,participantes,consultores,status,pauta,meet").eq("id", visitaId).maybeSingle();
+  // com o Google Meet, a equipe já é convidada no evento único: o evento individual sairia em dobro
+  const noMeet = !!v?.meet && !!(await admin.from("hub_meet_salas").select("visita_id").eq("visita_id", visitaId).maybeSingle()).data;
   let qm = admin.from("hub_agenda_eventos").select("*").eq("visita_id", visitaId);
   if (soUser) qm = qm.eq("user_id", soUser);
   const maps = (await qm).data || [];
-  const vale = !!v && v.status !== "cancelada";
+  const vale = !!v && v.status !== "cancelada" && !noMeet;
   const querem: string[] = vale ? (v!.consultores || []) : [];
   let alvo = [...new Set<string>([...querem, ...maps.map((m: Ag) => m.user_id)])];
   if (soUser) alvo = alvo.filter((u) => u === soUser);
@@ -511,11 +519,99 @@ async function agSyncTudo(uid: string): Promise<AgRes> {
 async function agOrfaos(): Promise<AgRes> {
   const res = agVazio();
   const ms = (await admin.from("hub_agenda_eventos").select("visita_id").limit(3000)).data || [];
-  const mids = [...new Set<string>(ms.map((x: Ag) => x.visita_id))];
+  const salas = (await admin.from("hub_meet_salas").select("visita_id").limit(3000)).data || [];
+  const mids = [...new Set<string>([...ms, ...salas].map((x: Ag) => x.visita_id))];
   if (!mids.length) return res;
   const ex = new Set<string>(((await admin.from("hub_visitas").select("id").in("id", mids)).data || []).map((x: Ag) => x.id));
-  for (const id of mids) if (!ex.has(id)) agSoma(res, await agSyncVisita(id));
+  for (const id of mids) {
+    if (ex.has(id)) continue;
+    const m = await mtSyncVisita(id);
+    if (m?.erro) res.erros.push(m.erro);
+    agSoma(res, await agSyncVisita(id));
+  }
   return res;
+}
+
+// ---------- reunião pelo Google Meet (uma conta organizadora, um evento por visita) ----------
+const MT_SCOPES = ["https://www.googleapis.com/auth/calendar.events", "https://www.googleapis.com/auth/calendar.calendarlist.readonly", "https://www.googleapis.com/auth/meetings.space.settings"];
+async function mtToken(): Promise<string> {
+  const c = (await cfg("meet")) || {};
+  if (!c.refresh_token) throw new Error("O Google Meet ainda não foi conectado. Um administrador conecta em Configurações.");
+  if (c.access_token && c.expira > Date.now() / 1000 + 60) return c.access_token;
+  const r = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: GID, client_secret: GSEC, refresh_token: c.refresh_token, grant_type: "refresh_token" }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!j.access_token) throw new Error(j.error === "invalid_grant" ? "A autorização do Google Meet venceu ou foi retirada. Um administrador precisa conectar de novo." : "Não deu para renovar o acesso ao Google Meet (" + (j.error || r.status) + ").");
+  await cfgSet("meet", { ...c, access_token: j.access_token, expira: Math.floor(Date.now() / 1000) + (j.expires_in || 3600) });
+  return j.access_token;
+}
+const mtPonte = (base: string) => async (path: string, init: RequestInit = {}): Promise<Resp> => {
+  const r = await fetch(base + path, { ...init, headers: { Authorization: "Bearer " + (await mtToken()), ...(init.body ? { "Content-Type": "application/json" } : {}) } });
+  return { ok: r.ok, status: r.status, j: r.status === 204 ? {} : await r.json().catch(() => ({})) };
+};
+const mtAgenda = mtPonte("https://www.googleapis.com/calendar/v3/"), mtMeet = mtPonte("https://meet.googleapis.com/v2/");
+async function mtEquipe(uids: string[]): Promise<string[]> {
+  if (!uids.length) return [];
+  const ms = (await admin.from("hub_membros").select("user_id,email,google_email").in("user_id", uids)).data || [];
+  const out: string[] = [];
+  for (const uid of uids) {
+    const m = ms.find((x: Ag) => x.user_id === uid);
+    const e = m?.google_email || m?.email || (await admin.auth.admin.getUserById(uid)).data?.user?.email; // administrador do Flow pode não estar em hub_membros
+    if (e) out.push(e);
+  }
+  return out;
+}
+type MtRes = { acao: string; avisou: boolean; link: string | null; aviso: string | null; erro?: string };
+async function mtSyncVisita(visitaId: string): Promise<MtRes | null> {
+  const { data: v } = await admin.from("hub_visitas").select("id,cliente_id,data,hora,duracao_min,tipo,titulo,local,consultores,status,pauta,meet,meet_convidados,meet_link,meet_aviso").eq("id", visitaId).maybeSingle();
+  const { data: sala } = await admin.from("hub_meet_salas").select("calendario_id,evento_id,espaco,link,marca,marca_convite,aviso").eq("visita_id", visitaId).maybeSingle();
+  if (!sala && !v?.meet) return null;
+  const anotar = async (link: string | null, aviso: string | null) => {
+    if (v && (v.meet_link !== link || v.meet_aviso !== aviso)) await admin.from("hub_visitas").update({ meet_link: link, meet_aviso: aviso }).eq("id", visitaId);
+  };
+  try {
+    const c = (await cfg("meet")) || {};
+    if (!sala && !c.calendario_id) throw new Error("Falta escolher a agenda das reuniões em Configurações, Google Meet.");
+    const cli = v ? (await admin.from("hub_clientes").select("nome").eq("id", v.cliente_id).maybeSingle()).data : null;
+    const emails = v?.meet ? limparEmails([...(await mtEquipe(v.consultores || [])), ...(v.meet_convidados || [])]) : [];
+    const s = await sincronizar({ visita: v, cliente: cli?.nome || "", emails, sala: sala as Sala | null, calendario_id: c.calendario_id || "" }, { agenda: mtAgenda, meet: mtMeet });
+    if (s.sala) {
+      if (s.acao !== "nada") {
+        const { error } = await admin.from("hub_meet_salas").upsert({ visita_id: visitaId, ...s.sala, atualizado_em: new Date().toISOString() });
+        if (error) throw new Error("A reunião foi criada no Google, mas o Hub não conseguiu guardar o registro. Tente de novo.");
+      }
+    } else if (sala) await admin.from("hub_meet_salas").delete().eq("visita_id", visitaId);
+    const link = s.sala?.link || null, aviso = s.sala?.aviso || null;
+    await anotar(link, aviso);
+    return { acao: s.acao, avisou: s.avisou, link, aviso };
+  } catch (e) {
+    const msg = (e as Error).message || String(e);
+    await anotar(v?.meet_link || null, msg);
+    return { acao: "nada", avisou: false, link: v?.meet_link || null, aviso: msg, erro: msg };
+  }
+}
+async function mtCallback(url: URL) {
+  const ir = (c: string) => Response.redirect(appBase() + "?meet=" + c, 302);
+  const uid = await agEstadoLer(url.searchParams.get("state") || "", "mt"), code = url.searchParams.get("code");
+  if (!uid || (await papelDe(uid, ""))?.papel !== "admin") return new Response("Pedido inválido ou expirado. Volte ao Hub e tente de novo.", { status: 400 });
+  if (!code) return ir("cancelado");
+  const r = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ code, client_id: GID, client_secret: GSEC, redirect_uri: `${SB_URL}/functions/v1/hub-drive/oauth/callback`, grant_type: "authorization_code" }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!j.access_token || !j.refresh_token) return ir("erro");
+  const dados = String(j.scope || "").split(" ");
+  if (!MT_SCOPES.every((s) => dados.includes(s))) return ir("semperm");
+  let email = "";
+  try { email = JSON.parse(new TextDecoder().decode(Uint8Array.from(b64uLer(String(j.id_token).split(".")[1]), (c) => c.charCodeAt(0)))).email || ""; } catch { /* tratado abaixo */ }
+  const drv = String(((await cfg("google")) || {}).email || "").toLowerCase();
+  if (!email || (drv && email.toLowerCase() !== drv)) return ir("conta"); // a organizadora é a conta da Lidera, não a de uma pessoa
+  const antes = (await cfg("meet")) || {};
+  await cfgSet("meet", { refresh_token: j.refresh_token, access_token: j.access_token, expira: Math.floor(Date.now() / 1000) + (j.expires_in || 3600), email, calendario_id: antes.email === email ? antes.calendario_id || null : null, calendario_nome: antes.email === email ? antes.calendario_nome || null : null, em: new Date().toISOString() });
+  return ir("ok");
 }
 async function agCallback(url: URL) {
   const state = url.searchParams.get("state") || "", code = url.searchParams.get("code");
@@ -569,6 +665,7 @@ Deno.serve(async (req) => {
     }
     if (rota === "/oauth/callback") {
       if ((url.searchParams.get("state") || "").startsWith("ag.")) return await agCallback(url);
+      if ((url.searchParams.get("state") || "").startsWith("mt.")) return await mtCallback(url);
       const code = url.searchParams.get("code"), state = url.searchParams.get("state");
       const st = await cfg("oauth_state");
       if (!code || !state || !st || st.state !== state || Date.now() - st.em > 15 * 60 * 1000) return new Response("Pedido inválido ou expirado. Volte ao Hub e tente de novo.", { status: 400 });
@@ -712,7 +809,7 @@ Deno.serve(async (req) => {
       if (rota === "/agenda/status") {
         const { data: l } = await admin.from("hub_agenda_google").select("user_id,email,erro,ligado_em");
         const eu = (l || []).find((x) => x.user_id === q.uid);
-        return json({ eu: eu ? { conectado: true, email: eu.email, erro: eu.erro || "", desde: eu.ligado_em } : { conectado: false }, conectados: (l || []).filter((x) => !x.erro).map((x) => x.user_id), agenda: AG_NOME });
+        return json({ eu: eu ? { conectado: true, email: eu.email, erro: eu.erro || "", desde: eu.ligado_em } : { conectado: false }, conectados: (l || []).filter((x) => !x.erro).map((x) => x.user_id), agenda: AG_NOME, meet: !!((await cfg("meet")) || {}).calendario_id });
       }
       if (rota === "/agenda/sync") {
         const b = await req.json().catch(() => ({}));
@@ -721,7 +818,9 @@ Deno.serve(async (req) => {
         if (!/^[0-9a-f-]{36}$/i.test(b.visita_id || "")) return erro("visita_id inválido");
         const { data: v } = await admin.from("hub_visitas").select("cliente_id,consultores").eq("id", b.visita_id).maybeSingle();
         if (v && !(v.consultores || []).includes(q.uid) && !(await podeCli(q, v.cliente_id))) return erro("Sem permissão para esta visita.", 403);
-        return json({ ok: true, ...(await agSyncVisita(b.visita_id)) });
+        const meet = await mtSyncVisita(b.visita_id); // antes dos eventos individuais: eles saem quando a reunião tem Meet
+        const ag = await agSyncVisita(b.visita_id);
+        return json({ ok: true, ...ag, meet });
       }
       if (rota === "/agenda/desconectar") {
         const b = await req.json().catch(() => ({}));
@@ -743,6 +842,32 @@ Deno.serve(async (req) => {
         const r = await fetch("https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=1", { headers: { Authorization: "Bearer " + (await accessToken()) } });
         const j = await r.json().catch(() => ({}));
         return json({ status: r.status, motivo: j.error?.errors?.[0]?.reason || j.error?.status || "", detalhe: (j.error?.details || []).map((d: Ag) => d.reason).filter(Boolean) });
+      }
+      return erro("Rota não encontrada.", 404);
+    }
+
+    // ----- Google Meet das consultorias -----
+    if (rota.startsWith("/meet/")) {
+      if (q.papel === "leitor") return erro("Só a equipe usa o Google Meet.", 403);
+      const c = (await cfg("meet")) || {};
+      if (rota === "/meet/status") return json({ conectado: !!c.refresh_token, email: c.email || "", agenda_id: c.calendario_id || "", agenda: c.calendario_nome || "" });
+      if (q.papel !== "admin") return erro("Só administradores conectam o Google Meet.", 403);
+      if (rota === "/meet/url") {
+        if (!GID || !GSEC) return erro("GOOGLE_CLIENT_ID/SECRET não configurados na função.", 500);
+        const u = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+        u.search = new URLSearchParams({ client_id: GID, redirect_uri: `${SB_URL}/functions/v1/hub-drive/oauth/callback`, response_type: "code", scope: ["openid", "email", ...MT_SCOPES].join(" "), access_type: "offline", prompt: "consent select_account", login_hint: String(((await cfg("google")) || {}).email || ""), state: await agEstado(q.uid, "mt") }).toString();
+        return json({ url: u.toString() });
+      }
+      if (rota === "/meet/agendas" || rota === "/meet/agenda") {
+        const r = await mtAgenda("users/me/calendarList?minAccessRole=writer&maxResults=250");
+        if (!r.ok) return erro("Não deu para ler as agendas da conta (" + r.status + ").", 502);
+        const l = (r.j.items || []).map((x: Ag) => ({ id: x.id, nome: x.summaryOverride || x.summary }));
+        if (rota === "/meet/agendas") return json({ agendas: l });
+        const b = await req.json().catch(() => ({}));
+        const a = l.find((x: Ag) => x.id === b.id);
+        if (!a) return erro("Agenda não encontrada nesta conta.");
+        await cfgSet("meet", { ...((await cfg("meet")) || {}), calendario_id: a.id, calendario_nome: a.nome });
+        return json({ ok: true });
       }
       return erro("Rota não encontrada.", 404);
     }

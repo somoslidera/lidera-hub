@@ -1388,6 +1388,14 @@ body.dark .prep{background:linear-gradient(135deg,rgba(96,126,245,.12),rgba(184,
 }
 @media (max-width:860px) and (display-mode:standalone){.topbar{padding-top:env(safe-area-inset-top);height:calc(44px + env(safe-area-inset-top))}}
 
+/* reunião pelo Google Meet */
+.mt-box{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0}
+.mt-box.at{border-color:var(--gold)}
+.mt-i{display:flex;color:var(--blue)}.mt-i svg{width:22px;height:22px}
+.mt-t{flex:1 1 220px;min-width:0}.mt-t b{display:block;font-weight:600;font-size:14.5px}.mt-t span{display:block;font-size:13px;color:var(--muted);line-height:1.45}
+.mt-b{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.vn-meet{font-weight:600;margin-bottom:10px}
+
 </style>
 </head>
 <body>
@@ -2529,7 +2537,7 @@ async function cLoad(forcar){
       sb.from('hub_clientes').select('*').order('nome'),
       sb.from('hub_cliente_equipe').select('*'),
       sbTudo(()=>sb.from('hub_tarefas').select('*').neq('status','cancelada').or('status.neq.concluida,concluida_em.gte.'+d60).order('prazo',{nullsFirst:false}).order('id'),8000),
-      sbTudo(()=>sb.from('hub_visitas').select('id,cliente_id,data,hora,duracao_min,tipo,modelo,titulo,foco,local,participantes,consultores,status,relatorio_status,publicado_em,criado_por,atualizado_em,pauta').order('data',{ascending:false}).order('id'),6000),
+      sbTudo(()=>sb.from('hub_visitas').select('id,cliente_id,data,hora,duracao_min,tipo,modelo,titulo,foco,local,participantes,consultores,status,relatorio_status,publicado_em,criado_por,atualizado_em,pauta,meet,meet_link,meet_aviso').order('data',{ascending:false}).order('id'),6000),
       sb.from('hub_atividade').select('*').order('em',{ascending:false}).limit(120)]);
     const ruim=[cl,eq,tk,vi,at].find(r=>r.error);if(ruim)throw ruim.error;
     C.clientes=cl.data||[];C.equipe=eq.data||[];C.tarefas=tk.data||[];C.visitas=vi.data||[];C.ativ=at.data||[];C.ok=true;C.em=Date.now();C.stale=false;sbBadges();
@@ -2821,16 +2829,19 @@ function visitaNova(cid,pre){pre=pre||{};const cls=C.clientes.filter(c=>!c.arqui
     '<div class="field" id="vn_foco_f" style="display:none"><label>Com quem foi a conversa</label><input class="input" id="vn_foco" placeholder="Nome da pessoa"></div>'+
     '<div class="field"><label>Assunto (opcional)</label><input class="input" id="vn_tit" placeholder="Ex.: Devolutiva do diagnóstico"></div>'+
     '<div class="field"><label>Quem da Lidera vai</label><div class="chks" id="vn_cons"></div></div>'+
+    '<div id="vn_meet_f" style="display:none"><label class="chk vn-meet"><input type="checkbox" id="vn_meet"> '+IC.video+'Reunião pelo Google Meet</label><div id="vn_meet_c"></div></div>'+
     '<div class="vn-st" id="vn_st"></div>'+
     '</div><div class="modal-f"><button class="btn btn-ghost" onclick="fecharModal()">Cancelar</button><button class="btn btn-primary" id="vn_ok">Salvar</button></div>',{semFoco:true});
   const cons=()=>{const id=$('#vn_cli',bg).value;const eq=eqDe(id);const lista=S.membros.filter(m=>eq.includes(m.user_id)||m.user_id===S.me.id);$('#vn_cons',bg).innerHTML=lista.map(m=>'<label class="chk"><input type="checkbox" class="vn_c" value="'+m.user_id+'"'+(m.user_id===S.me.id||lista.length===1?' checked':'')+'> '+esc(m.nome||m.email)+'</label>').join('');};
   const ehFut=()=>{const d=$('#vn_data',bg).value,h=$('#vn_hora',bg).value;if(d>hoje())return true;if(d<hoje()||!h)return false;const a=new Date();return h>String(a.getHours()).padStart(2,'0')+':'+String(a.getMinutes()).padStart(2,'0');};
-  const st=()=>{const fut=ehFut();$('#vn_st',bg).innerHTML=fut?IC.calendario+'<span>Fica na agenda como visita marcada. O cliente vê a data no portal.'+agDica($$('.vn_c:checked',bg).map(x=>x.value))+'</span>':pre.gravar?IC.mic+'<span>Ao salvar, o gravador já começa. Deixe o celular sobre a mesa, com a tela ligada.</span>':IC.relatorio+'<span>Ao salvar, você já cai na tela para escrever o resumo e gerar o relatório.</span>';$('#vn_ok',bg).textContent=fut?'Agendar':pre.gravar?'Salvar e gravar':'Salvar e escrever o resumo';};
-  let durMex=false;$('#vn_dur',bg).onchange=()=>{durMex=true;};$('#vn_cli',bg).onchange=()=>{cons();st();};$('#vn_cons',bg).onchange=st;$('#vn_data',bg).onchange=st;$('#vn_hora',bg).onchange=st;$('#vn_tipo',bg).onchange=e=>{$('#vn_foco_f',bg).style.display=e.target.value==='conversa'?'':'none';if(!durMex)$('#vn_dur',bg).value=AG_DUR[e.target.value]||60;};cons();st();
-  $('#vn_ok',bg).onclick=async()=>{const cli=$('#vn_cli',bg).value,data=$('#vn_data',bg).value;if(!cli)return toast('Escolha o cliente.',{erro:true});if(!data)return toast('Informe a data.',{erro:true});const tipo=$('#vn_tipo',bg).value;const fut=ehFut();const b=$('#vn_ok',bg);b.disabled=true;
-    const row={cliente_id:cli,data,hora:$('#vn_hora',bg).value||null,tipo,modelo:tipo==='conversa'?'conversa':'relatorio',titulo:$('#vn_tit',bg).value.trim(),foco:tipo==='conversa'?($('#vn_foco',bg).value.trim()||null):null,consultores:$$('.vn_c:checked',bg).map(x=>x.value),duracao_min:+$('#vn_dur',bg).value||null,status:fut?'agendada':'realizada',criado_por:S.me.id};
+  const comMeet=()=>AG.meet&&ehFut()&&$('#vn_tipo',bg).value==='online'&&$('#vn_meet',bg).checked;
+  const meetF=()=>{$('#vn_meet_f',bg).style.display=AG.meet&&ehFut()&&$('#vn_tipo',bg).value==='online'?'':'none';const cx=$('#vn_meet_c',bg),id=$('#vn_cli',bg).value;if(!comMeet()||!id){cx.innerHTML='';cx.dataset.cli='';}else if(cx.dataset.cli!==id){cx.innerHTML=mtCampos(cCli(id),[]);cx.dataset.cli=id;}};
+  const st=()=>{meetF();const fut=ehFut();$('#vn_st',bg).innerHTML=fut?IC.calendario+'<span>Fica na agenda como visita marcada. O cliente vê a data no portal.'+(comMeet()?'':agDica($$('.vn_c:checked',bg).map(x=>x.value)))+'</span>':pre.gravar?IC.mic+'<span>Ao salvar, o gravador já começa. Deixe o celular sobre a mesa, com a tela ligada.</span>':IC.relatorio+'<span>Ao salvar, você já cai na tela para escrever o resumo e gerar o relatório.</span>';$('#vn_ok',bg).textContent=comMeet()?'Agendar e convidar':fut?'Agendar':pre.gravar?'Salvar e gravar':'Salvar e escrever o resumo';};
+  let durMex=false;$('#vn_dur',bg).onchange=()=>{durMex=true;};$('#vn_cli',bg).onchange=()=>{cons();st();};$('#vn_cons',bg).onchange=st;$('#vn_data',bg).onchange=st;$('#vn_hora',bg).onchange=st;$('#vn_tipo',bg).onchange=e=>{$('#vn_foco_f',bg).style.display=e.target.value==='conversa'?'':'none';if(!durMex)$('#vn_dur',bg).value=AG_DUR[e.target.value]||60;st();};$('#vn_meet',bg).onchange=st;cons();st();
+  $('#vn_ok',bg).onclick=async()=>{const cli=$('#vn_cli',bg).value,data=$('#vn_data',bg).value;if(!cli)return toast('Escolha o cliente.',{erro:true});if(!data)return toast('Informe a data.',{erro:true});const tipo=$('#vn_tipo',bg).value;const fut=ehFut();const mt=comMeet();if(mt&&!$('#vn_hora',bg).value)return toast('Informe a hora da reunião.',{erro:true});const conv=mt?mtLer($('#vn_meet_c',bg)):[];if(!conv)return toast('Confira os e-mails: há um endereço incompleto.',{erro:true});const b=$('#vn_ok',bg);b.disabled=true;
+    const row={cliente_id:cli,data,hora:$('#vn_hora',bg).value||null,tipo,modelo:tipo==='conversa'?'conversa':'relatorio',titulo:$('#vn_tit',bg).value.trim(),foco:tipo==='conversa'?($('#vn_foco',bg).value.trim()||null):null,consultores:$$('.vn_c:checked',bg).map(x=>x.value),duracao_min:+$('#vn_dur',bg).value||null,status:fut?'agendada':'realizada',criado_por:S.me.id};if(mt)Object.assign(row,{meet:true,meet_convidados:conv});
     const {data:v,error}=await sb.from('hub_visitas').insert(row).select().single();if(error){b.disabled=false;return toast('Não deu para salvar: '+error.message,{erro:true});}
-    C.visitas.unshift(v);fecharModal(bg);if(fut)agSync(v.id,true);if(fut){toast('Visita agendada para '+fmtDia(data));cRedesenhar();}else{if(pre.gravar)GR_AUTO=v.id;go('v',v.id);}};}
+    C.visitas.unshift(v);fecharModal(bg);if(fut)agSync(v.id,true,mt);if(fut){toast('Visita agendada para '+fmtDia(data));cRedesenhar();}else{if(pre.gravar)GR_AUTO=v.id;go('v',v.id);}};}
 
 // ---------- todas as ações ----------
 async function viewTarefas(manter){C.view=viewTarefas;const cr=[{t:'Ações',go:'tarefas',ico:IC.tarefa}];if(!await cPronto(cr,'Ações'))return;
@@ -2889,7 +2900,8 @@ async function viewCliente(manter){if(!S.rota||S.rota.tipo!=='c')return;C.view=v
       '<a class="cst cst-pl" '+irA('plano')+'><span>Plano de trabalho</span>'+(p.tot?'<span class="cst-an">'+anel(p.pct,44)+'<i>'+p.fe+' de '+p.tot+' entregas</i></span>':'<b>Sem plano</b><i>montar o plano</i>')+'</a></div>'+
     '<div class="tabs">'+ABAS_CLI.map(a=>'<button class="'+(a[0]===aba?'on':'')+'" data-x="ir" data-r="c" data-id="'+c.id+'" data-e="'+a[0]+'">'+(TAB_IC[a[0]]||'')+'<span>'+a[1]+'</span>'+(TAB_N[a[0]]?'<i>'+TAB_N[a[0]]+'</i>':'')+'</button>').join('')+'</div></div>';
   const corpo=aba==='geral'?cliGeral(c,s,pe):aba==='visitas'?cliVisitas(c,pe):aba==='acoes'?cliAcoes(c,pe):aba==='plano'?cliPlano(c,pe):aba==='resultados'?cliResultados(c,pe):aba==='cadastro'?cliCadastro(c,pe):'<div id="cli_async"><div class="carregando"><span class="spin"></span></div></div>';
-  cTela(cr0.concat([{t:c.nome}]),c.nome,head+'<div id="cli_body" class="aba-'+aba+'">'+corpo+'</div>',{manter});
+  const mt=s.prox&&s.prox.meet?mtBotao(s.prox.meet_link):'';
+  cTela(cr0.concat([{t:c.nome}]),c.nome,head+(mt?'<div class="mt-box"><span class="mt-i">'+IC.video+'</span><div class="mt-t"><b>'+esc(s.prox.titulo||'Reunião pelo Google Meet')+'</b><span>'+esc(fmtQuando(s.prox.data)+(s.prox.hora?', às '+String(s.prox.hora).slice(0,5):''))+'</span></div><div class="mt-b">'+mt+'</div></div>':'')+'<div id="cli_body" class="aba-'+aba+'">'+corpo+'</div>',{manter});
   if(aba==='geral'){cliTimeline(c.id);cliPassosExtra(c,pe);}else if(aba==='portal')cliPortal(c,pe);else if(aba==='arquivos')cliArquivos(c,pe);else if(aba==='pessoas')cliPessoas(c,pe);}
 AX['cli-menu']=(id,el)=>{const c=cCli(id);if(!c)return;const it=[{t:'Ver como o cliente vê',ico:IC.eye,f:()=>portalPrevia(id)},{t:'Abrir a pasta no Google Drive',ico:IC.folder,f:async()=>{try{const j=await fn('/cliente/pasta',{cliente_id:id,caminho:''});window.open(j.link,'_blank');}catch(e){toast(e.message,{erro:true});}}}];
   if(c.pagina_id&&S.byId[c.pagina_id])it.push({t:'Abrir as páginas deste cliente',ico:IC.page,f:()=>abrirPagina(c.pagina_id)});
@@ -3076,7 +3088,7 @@ AX['rp-s-add']=()=>relMexe(r=>{r.secoes.push({titulo:'',blocos:[{tipo:'p',texto:
 const jsonEst=o=>JSON.stringify(o,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((a,c)=>(a[c]=x[c],a),{}):x);
 // ---------- a tela da visita ----------
 async function visSalvar(patch,alvo){const v=alvo||V.v;if(!v)return null;const antes={};for(const k in patch)antes[k]=v[k];Object.assign(v,patch);const {data,error}=await sb.from('hub_visitas').update(patch).eq('id',v.id).select().single();if(error){for(const k in antes)if(v[k]===patch[k])v[k]=antes[k];toast('Não deu para salvar: '+error.message,{erro:true,ms:6000});return null;}
-  Object.assign(v,data);const i=C.visitas.findIndex(x=>x.id===v.id);const leve=Object.assign({},data);delete leve.relatorio;delete leve.publicado;delete leve.notas;if(i>=0)Object.assign(C.visitas[i],leve);else C.visitas.unshift(leve);if(Object.keys(patch).some(k=>AG_CAMPOS.includes(k)))agSync(v.id);return data;}
+  Object.assign(v,data);const i=C.visitas.findIndex(x=>x.id===v.id);const leve=Object.assign({},data);delete leve.relatorio;delete leve.publicado;delete leve.notas;if(i>=0)Object.assign(C.visitas[i],leve);else C.visitas.unshift(leve);if(Object.keys(patch).some(k=>AG_CAMPOS.includes(k)))agSync(v.id,'meet' in patch||'meet_convidados' in patch||(v.meet&&'status' in patch),v.meet||'meet' in patch);return data;}
 async function viewVisita(manter){C.view=null;const id=S.rota.id;const cr0=[{t:'Clientes',go:'clientes',ico:IC.clientes}];const r=S.rota;if(!await cPronto(cr0,'Visita'))return;
   if(!(manter&&V.v&&V.v.id===id)){if(V.rec)try{V.rec.stop();}catch(e){}cCarregando(cr0,'Visita');const [vr,tr,ar]=await Promise.all([sb.from('hub_visitas').select('*').eq('id',id).maybeSingle(),sb.from('hub_tarefas').select('*').eq('visita_id',id).order('ordem'),sb.from('hub_visita_audios').select('*').eq('visita_id',id).order('criado_em').order('parte')]);if(S.rota!==r)return;
     if(!vr.data)return cTela(cr0,'Visita','<div class="vazio-box">Visita não encontrada, ou você não está na equipe deste cliente.</div>');
@@ -3109,7 +3121,8 @@ function visAba(){const el=$('#vis_body');if(!el)return;const v=V.v,c=V.c,pe=cPo
 function visNotas(v,c,pe){const d=pe?'':' disabled';const pend=C.tarefas.filter(t=>t.cliente_id===c.id&&!t.rascunho&&tkAberta(t)&&t.visita_id!==v.id).sort(tkOrdem);const eq=cEquipe(c.id).map(e=>e.user_id);const mem=S.membros.filter(m=>eq.includes(m.user_id)||(v.consultores||[]).includes(m.user_id)||m.user_id===S.me.id);
   const campo=(l,h)=>'<div class="field"><label>'+l+'</label>'+h+'</div>';const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   return '<div class="vis-g"><div class="vis-main">'+
-    (v.status==='agendada'?'<div class="nota-box">'+(v.data>=hoje()?'Esta visita está marcada. O cliente vê a data e a pauta no portal.'+agDica(v.consultores):'A data desta visita já passou e ela segue como agendada.')+'</div>'+visPrep(v,c,pe)+campo('Pauta (o cliente vê)','<textarea class="input" rows="'+Math.max(3,String(v.pauta||'').split('\n').length+1)+'" data-vf="pauta" placeholder="O que vamos tratar neste encontro"'+d+'>'+esc(v.pauta||'')+'</textarea>'):'')+
+    (v.status==='agendada'?'<div class="nota-box">'+(v.data>=hoje()?'Esta visita está marcada. O cliente vê a data e a pauta no portal.'+(v.meet&&v.meet_link?'':agDica(v.consultores)):'A data desta visita já passou e ela segue como agendada.')+'</div>'+visPrep(v,c,pe)+campo('Pauta (o cliente vê)','<textarea class="input" rows="'+Math.max(3,String(v.pauta||'').split('\n').length+1)+'" data-vf="pauta" placeholder="O que vamos tratar neste encontro"'+d+'>'+esc(v.pauta||'')+'</textarea>'):'')+
+    '<div id="mt_bloco">'+mtBloco(v,c,pe)+'</div>'+
     '<div id="vis_grav">'+grBloco(v,c,pe)+'</div>'+
     '<div class="vn-h"><h2>Resumo da visita</h2><span class="salvo-i" id="vis_salvo"></span><span class="grow"></span>'+(SR&&pe?'<button class="btn btn-sm btn-soft" data-x="vis-ditar" id="vis_mic">'+IC.mic+'<span>Ditar</span></button>':'')+'</div>'+
     '<textarea class="vis-notas" id="vis_notas" placeholder="Escreva com as suas palavras o que aconteceu: o que foi tratado, o que você observou, o que ficou combinado e com quem. Pode ser em tópicos, do jeito que sair.&#10;&#10;Quanto mais nomes, datas e combinados você colocar, mais fiel fica o relatório."'+d+'>'+esc(v.notas||'')+'</textarea>'+
@@ -3182,8 +3195,8 @@ AX['vis-avisar']=()=>visAvisar(false);
 AX['vis-menu']=(id,el)=>{const v=V.v,c=V.c;const it=[];if(v.status!=='agendada')it.push({t:'Voltar para agendada',ico:IC.calendario,f:async()=>{if(await visSalvar({status:'agendada'}))visRender(true);}});
   if(v.relatorio_status==='publicado')it.push({t:'Tirar do portal do cliente',ico:IC.hide,f:async()=>{if(!await confirmar('Tirar do portal?','O cliente deixa de ver este relatório. As ações continuam na lista.',{ok:'Tirar do portal'}))return;if(await visSalvar({relatorio_status:'finalizado'}))visRender(true);}});
   if(v.relatorio_status==='finalizado'||v.relatorio_status==='publicado')it.push({t:'Reabrir como rascunho',ico:IC.pencil,f:async()=>{if(v.relatorio_status==='publicado'&&!await confirmar('Reabrir como rascunho?','O cliente deixa de ver este relatório no portal até você publicar de novo.',{ok:'Reabrir'}))return;if(await visSalvar({relatorio_status:'rascunho'}))visRender(true);}});
-  it.push({t:v.status==='cancelada'?'Reativar a visita':'Cancelar a visita',ico:IC.x,f:async()=>{if(await visSalvar({status:v.status==='cancelada'?'agendada':'cancelada'}))visRender(true);}},'-',
-    {t:'Excluir a visita',ico:IC.trash,danger:true,f:async()=>{if(!await confirmar('Excluir a visita?','O resumo, o relatório e as ações em rascunho são apagados. As ações já liberadas continuam na lista do cliente.',{danger:true,ok:'Excluir'}))return;await sb.from('hub_tarefas').delete().eq('visita_id',v.id).eq('rascunho',true);const {error}=await sb.from('hub_visitas').delete().eq('id',v.id);if(error)return toast(error.message,{erro:true});C.visitas=C.visitas.filter(x=>x.id!==v.id);V.v=null;agSync(v.id);toast('Visita excluída');go('c',c.id,'visitas');}});menu(el,it,{alinhar:'dir'});};
+  it.push({t:v.status==='cancelada'?'Reativar a visita':'Cancelar a visita',ico:IC.x,f:async()=>{if(v.meet&&v.meet_link&&v.status==='agendada'&&v.data>=hoje()&&!await confirmar('Cancelar a reunião?','O evento sai do Google Agenda e os convidados recebem o aviso de cancelamento por e-mail.',{ok:'Cancelar a reunião',danger:true}))return;if(await visSalvar({status:v.status==='cancelada'?'agendada':'cancelada'}))visRender(true);}},'-',
+    {t:'Excluir a visita',ico:IC.trash,danger:true,f:async()=>{if(!await confirmar('Excluir a visita?','O resumo, o relatório e as ações em rascunho são apagados. As ações já liberadas continuam na lista do cliente.'+(v.meet&&v.status==='agendada'&&v.data>=hoje()?' A reunião do Google Meet é cancelada e os convidados são avisados por e-mail.':''),{danger:true,ok:'Excluir'}))return;await sb.from('hub_tarefas').delete().eq('visita_id',v.id).eq('rascunho',true);const {error}=await sb.from('hub_visitas').delete().eq('id',v.id);if(error)return toast(error.message,{erro:true});C.visitas=C.visitas.filter(x=>x.id!==v.id);V.v=null;agSync(v.id,v.meet,v.meet);toast('Visita excluída');go('c',c.id,'visitas');}});menu(el,it,{alinhar:'dir'});};
 window.addEventListener('beforeunload',e=>{relLe(document.activeElement);if(V.sujo){relSalvarAgora();e.preventDefault();e.returnValue='';}});
 
 
@@ -3260,7 +3273,7 @@ function ptInicio(){const d=P.d,c=d.cliente;const g=d.eu.nivel==='gestor';const 
   const todas='<a class="pt-lk" data-x="p-aba" data-id="acoes">ver todas</a>';
   return '<div class="pt-hero"><h1>'+saudacao()+(P.previa?'':', '+esc(ptPrim(d.eu.nome)))+'</h1><p>'+(minhas.length?'Você tem <b>'+minhas.length+(minhas.length===1?' ação':' ações')+'</b> em aberto'+(atr?', <b class="cr">'+atr+' em atraso</b>':'')+'.':'Tudo em dia por aqui. Nenhuma ação pendente com você.')+'</p></div>'+
     ptSec('O que depende de você',minhas.length?'<div class="ptks">'+minhas.slice(0,6).map(ptLinha).join('')+'</div>':'<div class="pt-ok">'+IC.check+'Nenhuma ação em aberto.</div>',minhas.length>6?todas:'')+
-    (prox?ptSec('Próximo encontro','<div class="pt-prox"><span class="vis-d"><b>'+dObj(prox.data).getDate()+'</b><i>'+MESES_C[dObj(prox.data).getMonth()]+'</i></span><div><b>'+DIAS_L[dObj(prox.data).getDay()]+(prox.hora?', às '+String(prox.hora).slice(0,5):'')+'</b><span>'+esc(prox.titulo||TIPO_VIS[prox.tipo]||'Visita')+(prox.local?' · '+esc(prox.local):'')+'</span>'+(prox.pauta?'<p>'+esc(prox.pauta)+'</p>':'')+'</div></div>'):'')+
+    (prox?ptSec('Próximo encontro','<div class="pt-prox"><span class="vis-d"><b>'+dObj(prox.data).getDate()+'</b><i>'+MESES_C[dObj(prox.data).getMonth()]+'</i></span><div><b>'+DIAS_L[dObj(prox.data).getDay()]+(prox.hora?', às '+String(prox.hora).slice(0,5):'')+'</b><span>'+esc(prox.titulo||TIPO_VIS[prox.tipo]||'Visita')+(prox.local?' · '+esc(prox.local):'')+'</span>'+(prox.pauta?'<p>'+esc(prox.pauta)+'</p>':'')+(mtLink(prox.meet_link)?'<div style="margin-top:10px">'+mtBotao(prox.meet_link)+'</div>':'')+'</div></div>'):'')+
     (rel?ptSec('Último relatório',ptRelCard(rel),(d.relatorios||[]).length>1?'<a class="pt-lk" data-x="p-aba" data-id="relatorios">ver todos</a>':''):'')+
     ptIndic(c)+
     (lid.length?ptSec('O que está com a Lidera','<div class="ptks">'+lid.slice(0,4).map(ptLinha).join('')+'</div>',lid.length>4?todas:''):'')+
@@ -3565,22 +3578,23 @@ async function pagsRender(c,el){el.innerHTML='<div class="arqs-g"><aside class="
 /* ===================== consultoria: agenda do Google de cada pessoa da equipe ===================== */
 // Cada pessoa liga a própria conta. A função hub-drive cria nela a agenda "Lidera · Consultoria" e mantém ali
 // as visitas marcadas em que a pessoa está escalada. O Hub não lê nem mexe nos outros compromissos.
-const AG={eu:null,con:new Set(),ok:false,fila:{},nome:'Lidera · Consultoria'};
-const AG_CAMPOS=['data','hora','duracao_min','tipo','titulo','foco','local','participantes','consultores','status','pauta'];
+const AG={eu:null,con:new Set(),ok:false,fila:{},nome:'Lidera · Consultoria',meet:false};
+const AG_CAMPOS=['data','hora','duracao_min','tipo','titulo','foco','local','participantes','consultores','status','pauta','meet','meet_convidados'];
 const AG_DUR={visita:120,online:60,conversa:60,treinamento:180,outro:60};
 const AG_DURS=[[30,'30 min'],[60,'1 hora'],[90,'1h30'],[120,'2 horas'],[180,'3 horas'],[240,'4 horas'],[480,'8 horas']];
 function agDurOpts(sel){sel=+sel||0;return AG_DURS.map(d=>'<option value="'+d[0]+'"'+(d[0]===sel?' selected':'')+'>'+d[1]+'</option>').join('');}
 const agMsg=m=>String(m||'').replace(/^Google Agenda: /,'');
-async function agCarregar(){try{const j=await fn('/agenda/status');AG.eu=j.eu||{conectado:false};AG.con=new Set(j.conectados||[]);AG.nome=j.agenda||AG.nome;AG.ok=true;}catch(e){AG.ok=false;}
+async function agCarregar(){try{const j=await fn('/agenda/status');AG.eu=j.eu||{conectado:false};AG.con=new Set(j.conectados||[]);AG.nome=j.agenda||AG.nome;AG.meet=!!j.meet;AG.ok=true;}catch(e){AG.ok=false;}
   const el=$('#ag_faixa');if(el)el.outerHTML=agFaixa();if(window.AG_VOLTA)agVolta();return AG;}
 function agPrimeiro(id){const m=(S.membros||[]).find(x=>x.user_id===id);return m?String(m.nome||m.email||'').split(' ')[0]:'';}
 function agNomes(ids){const n=(ids||[]).filter(id=>AG.con.has(id)).map(agPrimeiro).filter(Boolean);return n.length>1?n.slice(0,-1).join(', ')+' e '+n[n.length-1]:(n[0]||'');}
 // frase curta para a tela da visita e para a janela de agendar
 function agDica(ids){const n=agNomes(ids);return n?' Entra também na agenda do Google de '+esc(n)+'.':'';}
-function agSync(vid,avisar){if(!AG.con.size||!vid)return;clearTimeout(AG.fila[vid]);AG.fila[vid]=setTimeout(async()=>{delete AG.fila[vid];
-  try{const j=await fn('/agenda/sync',{visita_id:vid});if(j.erros&&j.erros.length)toast('Agenda do Google: '+agMsg(j.erros[0]),{erro:true,ms:8000});else if(avisar&&j.criados){const n=agNomes(j.quem);if(n)toast('Entrou na agenda do Google de '+n+'.');}}
+// meet: a visita usa (ou acabou de deixar de usar) o Google Meet, então sincroniza mesmo sem agenda pessoal conectada
+function agSync(vid,avisar,meet){if(!vid||(!AG.con.size&&!meet))return;clearTimeout(AG.fila[vid]);AG.fila[vid]=setTimeout(async()=>{delete AG.fila[vid];
+  try{const j=await fn('/agenda/sync',{visita_id:vid});mtVolta(vid,j.meet);if(j.erros&&j.erros.length)toast('Agenda do Google: '+agMsg(j.erros[0]),{erro:true,ms:8000});else if(avisar&&j.criados){const n=agNomes(j.quem);if(n)toast('Entrou na agenda do Google de '+n+'.');}}
   catch(e){toast('Agenda do Google: '+agMsg(e.message),{erro:true,ms:8000});}},avisar?60:2500);}
-function agOrfaos(){if(AG.con.size)fn('/agenda/sync',{orfaos:true}).catch(()=>{});}
+function agOrfaos(){if(AG.con.size||AG.meet)fn('/agenda/sync',{orfaos:true}).catch(()=>{});}
 async function agTudo(){try{const j=await fn('/agenda/sync',{todas:true});if(j.erros&&j.erros.length){toast('Agenda do Google: '+agMsg(j.erros[0]),{erro:true,ms:8000});return j;}
     const p=[];if(j.criados)p.push(j.criados+(j.criados===1?' visita entrou':' visitas entraram'));if(j.atualizados)p.push(j.atualizados+(j.atualizados===1?' foi atualizada':' foram atualizadas'));if(j.removidos)p.push(j.removidos+(j.removidos===1?' saiu':' saíram'));
     toast(p.length?'Agenda do Google: '+p.join(', ')+'.':'A sua agenda do Google já está em dia.');return j;}catch(e){toast('Agenda do Google: '+agMsg(e.message),{erro:true,ms:8000});return null;}}
@@ -3893,12 +3907,60 @@ function acaoNova(cid){const cls=C.clientes.filter(c=>!c.arquivado&&cPodeEditar(
   document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!a||!a.matches||!a.matches(campo))document.body.classList.remove('tecl');},120));})();
 
 
+/* ===================== consultoria: reunião pelo Google Meet ===================== */
+// Uma reunião com Meet tem UM evento, na agenda de Consultorias da conta da Lidera, com a equipe e o cliente convidados.
+// Quem cria, muda e cancela o evento é a função hub-drive (/agenda/sync). A tela só diz se a visita usa o Meet e quem é convidado.
+const mtLink=u=>/^https:\/\/meet\.google\.com\/[a-z0-9-]+$/i.test(String(u||''))?String(u):'';
+const mtEmails=t=>[...new Set(String(t||'').toLowerCase().split(/[\s,;]+/).filter(x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)))];
+const mtContatos=c=>((c&&c.contatos)||[]).filter(p=>mtEmails(p.email).length===1).map(p=>({nome:p.nome||p.email,cargo:p.cargo||'',email:mtEmails(p.email)[0]}));
+const mtBotao=(u,cls)=>{const l=mtLink(u);return l?'<a class="btn btn-primary '+(cls||'')+'" href="'+esc(l)+'" target="_blank" rel="noopener">'+IC.video+'Entrar na reunião</a>':'';};
+
+// ---------- escolha dos convidados (janela de agendar e janela da visita) ----------
+function mtCampos(c,sel){sel=sel||[];const ct=mtContatos(c);const fora=sel.filter(e=>!ct.some(p=>p.email===e));
+  return '<div class="field"><label>Quem do cliente recebe o convite</label>'+(ct.length?'<div class="chks">'+ct.map(p=>'<label class="chk" title="'+esc(p.email)+'"><input type="checkbox" class="mt_c" value="'+esc(p.email)+'"'+(sel.includes(p.email)?' checked':'')+'> '+esc(p.nome)+(p.cargo?' <span class="soft small">'+esc(p.cargo)+'</span>':'')+'</label>').join('')+'</div>':'<div class="small soft">Nenhum contato deste cliente tem e-mail no cadastro.</div>')+'</div>'+
+    '<div class="field"><label>Outros e-mails (opcional)</label><input class="input mt_o" value="'+esc(fora.join(', '))+'" placeholder="separados por vírgula"></div>'+
+    '<div class="small soft">O Google envia o convite por e-mail à equipe escalada e a quem você marcar. O convite avisa que a reunião será gravada e transcrita.</div>';}
+// devolve null quando há um e-mail escrito errado
+function mtLer(el){const txt=($('.mt_o',el)||{}).value||'';const outros=mtEmails(txt);if(txt.split(/[\s,;]+/).filter(Boolean).some(x=>!mtEmails(x).length))return null;
+  return [...new Set($$('.mt_c:checked',el).map(x=>x.value).concat(outros))];}
+
+// ---------- na tela da visita ----------
+function mtBloco(v,c,pe){const l=mtLink(v.meet_link);
+  if(!v.meet){if(!pe||!AG.meet||v.status!=='agendada'||v.tipo!=='online'||v.data<hoje())return '';
+    return '<div class="mt-box"><span class="mt-i">'+IC.video+'</span><div class="mt-t"><b>Reunião pelo Google Meet</b><span>Cria a sala, envia o convite e já deixa a gravação e a transcrição ligadas.</span></div><button class="btn btn-soft" data-x="mt-abrir">Usar o Google Meet</button></div>';}
+  if(v.status==='cancelada')return '';
+  const conv=v.meet_convidados||[];const ag=v.status==='agendada';
+  return '<div class="mt-box'+(v.meet_aviso?' at':'')+'"><span class="mt-i">'+IC.video+'</span><div class="mt-t"><b>Reunião pelo Google Meet</b><span>'+(v.meet_aviso?esc(v.meet_aviso):l?(conv.length?conv.length+(conv.length===1?' convidado do cliente':' convidados do cliente'):'Ninguém do cliente foi convidado ainda')+(ag?' · mudar data, hora ou convidados avisa todos por e-mail':''):'Criando a sala…')+'</span></div>'+
+    '<div class="mt-b">'+mtBotao(l)+(l?'<button class="btn btn-ghost" data-x="mt-copiar" title="Copiar o link da reunião" aria-label="Copiar o link da reunião">'+IC.link+'</button>':'')+(pe&&ag?(v.meet_aviso||!l?'<button class="btn btn-soft" data-x="mt-tentar">Tentar de novo</button>':'')+'<button class="btn btn-ghost" data-x="mt-menu" aria-label="Mais opções da reunião">'+IC.dots+'</button>':'')+'</div></div>';}
+AX['mt-copiar']=()=>copiar(mtLink(V.v&&V.v.meet_link),'Link da reunião copiado');
+AX['mt-tentar']=(id,el)=>{if(el)el.disabled=true;agSync(V.v.id,true,true);};
+AX['mt-menu']=(id,el)=>menu(el,[{t:'Mudar os convidados',ico:IC.pessoas,f:()=>AX['mt-abrir']()},'-',{t:'Não usar o Google Meet',ico:IC.x,danger:true,f:async()=>{const v=V.v;if(!await confirmar('Tirar o Google Meet desta reunião?','O evento é cancelado e os convidados recebem o aviso de cancelamento por e-mail. A visita continua marcada no Hub.',{ok:'Tirar o Google Meet',danger:true}))return;if(await visSalvar({meet:false},v)&&V.v===v)visRender(true);}}],{alinhar:'dir'});
+AX['mt-abrir']=()=>{const v=V.v,c=V.c;if(!v)return;if(!v.hora)return toast('Informe a hora da reunião antes de usar o Google Meet.',{erro:true});
+  const bg=modal('<div class="modal-h">'+(v.meet?'Convidados da reunião':'Reunião pelo Google Meet')+'</div><div class="modal-b">'+mtCampos(c,v.meet_convidados)+'</div><div class="modal-f"><button class="btn btn-ghost" onclick="fecharModal()">Cancelar</button><button class="btn btn-primary" id="mt_ok">'+(v.meet?'Salvar e avisar':'Criar e convidar')+'</button></div>',{semFoco:true});
+  $('#mt_ok',bg).onclick=async()=>{const conv=mtLer(bg);if(!conv)return toast('Confira os e-mails: há um endereço incompleto.',{erro:true});const b=$('#mt_ok',bg);b.disabled=true;if(await visSalvar({meet:true,meet_convidados:conv},v)){fecharModal(bg);if(V.v===v)visRender(true);}else b.disabled=false;};};
+
+// a sincronização voltou: leva o link e o aviso para a tela
+function mtVolta(vid,m){if(!m)return;const novo={meet_link:m.link||null,meet_aviso:m.aviso||null};let mudou=false;[C.visitas.find(x=>x.id===vid),V.v&&V.v.id===vid?V.v:null].forEach(x=>{if(!x)return;if(x.meet_link!==novo.meet_link||x.meet_aviso!==novo.meet_aviso)mudou=true;Object.assign(x,novo);});
+  const el=$('#mt_bloco');if(el&&V.v&&V.v.id===vid)el.innerHTML=mtBloco(V.v,V.c,cPodeEditar(V.c));
+  else if(mudou&&S.rota&&S.rota.tipo==='c')cRedesenhar();
+  if(m.avisou)toast(m.acao==='criada'?'Reunião criada no Google Meet. Convites enviados.':m.acao==='cancelada'?'Reunião cancelada no Google. Os convidados foram avisados.':'Reunião atualizada. Os convidados foram avisados.');}
+
+// ---------- configurações (só administrador conecta) ----------
+async function cfgMeet(b){let st={conectado:false};try{st=await fn('/meet/status');}catch(e){st.erro=e.message;}let ags=[];if(st.conectado&&ehAdmin()){try{ags=(await fn('/meet/agendas')).agendas||[];}catch(e){st.erro=e.message;}}
+  b.innerHTML='<div class="card"><h3>Google Meet das consultorias</h3><p>As reuniões on-line marcadas no Hub viram um evento na agenda escolhida aqui, com sala do Meet, convite por e-mail, gravação e transcrição. A conta conectada é a organizadora, e as gravações ficam no Drive dela.</p>'+
+    '<div style="margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">'+(st.conectado?'<span class="chip" style="background:var(--green-bg);color:var(--green)">● Conectado</span><span class="small muted">'+esc(st.email||'')+'</span>':'<span class="chip" style="background:var(--red-bg);color:var(--red)">● Não conectado</span>')+(st.erro?'<span class="small muted">'+esc(st.erro)+'</span>':'')+'</div>'+
+    (st.conectado&&ehAdmin()?'<div class="field" style="margin-top:14px"><label>Agenda das reuniões</label><select class="input" id="mt_ag"><option value="">Escolha a agenda…</option>'+ags.map(a=>'<option value="'+esc(a.id)+'"'+(a.id===st.agenda_id?' selected':'')+'>'+esc(a.nome)+'</option>').join('')+'</select><div class="small soft" style="margin-top:4px">Vale para as próximas reuniões. As já marcadas continuam na agenda em que foram criadas.</div></div>':'')+
+    (ehAdmin()?'<div style="margin-top:14px"><button class="btn btn-primary" id="mt_con">'+(st.conectado?'Conectar de novo':'Conectar o Google Meet')+'</button><div class="small soft" style="margin-top:6px">Use a mesma conta do Google Drive do Hub.</div></div>':'<p style="margin-top:10px">Só administradores conectam o Google Meet.</p>')+'</div>';
+  const s=$('#mt_ag',b);if(s)s.onchange=async()=>{if(!s.value)return;try{await fn('/meet/agenda',{id:s.value});AG.meet=true;toast('Agenda das reuniões definida.');}catch(e){toast(e.message,{erro:true,ms:7000});}};
+  const k=$('#mt_con',b);if(k)k.onclick=async()=>{k.disabled=true;try{location.href=(await fn('/meet/url')).url;}catch(e){k.disabled=false;toast(e.message,{erro:true,ms:7000});}};}
+
+
 /* ===================== configurações: membros, Google Drive, aparência ===================== */
 async function viewConfig(aba){destruirEditor();S.pagina=null;renderTopActions();setCrumbs([{t:'Configurações',go:'config',ico:IC.gear}]);document.title='Configurações · Hub';aba=aba||'membros';
-  const tabs=[['membros','Membros'],['drive','Google Drive'],['aparencia','Aparência'],['sobre','Sobre']];
+  const tabs=[['membros','Membros'],['drive','Google Drive'],['meet','Google Meet'],['aparencia','Aparência'],['sobre','Sobre']];
   $('#content').innerHTML='<div class="cfg entra"><h1>Configurações</h1><div class="cfg-tabs">'+tabs.map(t=>'<button class="'+(t[0]===aba?'active':'')+'" onclick="go(\'config\',\''+t[0]+'\')">'+t[1]+'</button>').join('')+'</div><div id="cfg_body"><div class="carregando"><span class="spin"></span></div></div></div>';
   const b=$('#cfg_body');
-  if(aba==='membros')await cfgMembros(b);else if(aba==='drive')await cfgDrive(b);else if(aba==='aparencia')cfgAparencia(b);else cfgSobre(b);}
+  if(aba==='membros')await cfgMembros(b);else if(aba==='drive')await cfgDrive(b);else if(aba==='meet')await cfgMeet(b);else if(aba==='aparencia')cfgAparencia(b);else cfgSobre(b);}
 
 async function cfgMembros(b){const {data}=await sb.from('hub_membros').select('*').order('nome');const mem=data||[];S.membros=mem.slice();if(!S.membros.some(m=>m.user_id===S.me.id))S.membros.push({user_id:S.me.id,email:S.me.email,nome:S.me.nome,papel:S.papel});
   const papel={admin:'Administrador',editor:'Editor',consultor:'Consultor',leitor:'Leitor'};
@@ -3937,6 +3999,7 @@ async function bootApp(){temaAplicar();
   if(h.indexOf('access_token')>=0){await sleep(600);history.replaceState(null,'',location.pathname);}
   if(location.search.indexOf('drive=ok')>=0){history.replaceState(null,'',location.pathname+'#config/drive');toast('Google Drive conectado!');}
   const agq=location.search.match(/[?&]agenda=(\w+)/);if(agq){history.replaceState(null,'',location.pathname+'#agenda');window.AG_VOLTA=agq[1];}
+  const mtq=location.search.match(/[?&]meet=(\w+)/);if(mtq){history.replaceState(null,'',location.pathname+'#config/meet');const M={cancelado:'A conexão com o Google Meet foi cancelada.',semperm:'O Google não liberou todas as permissões. Conecte de novo e deixe marcadas todas as caixas.',conta:'Use a mesma conta do Google Drive do Hub para organizar as reuniões.'};if(mtq[1]==='ok')toast('Google Meet conectado. Agora escolha a agenda das reuniões.');else toast(M[mtq[1]]||'Não deu para concluir a conexão com o Google Meet. Tente de novo.',{erro:true,ms:9000});}
   const en=h.match(/^#entrar\/([\w-]{20,60})/);if(en){await entrarPorLink(en[1]);return;}
   let session=null;try{session=(await sb.auth.getSession()).data.session;}catch(e){}
   if(!session){let ch=null;try{ch=localStorage.getItem('hub_chave');}catch(e){}if(ch){await entrarPorLink(ch,true);return;}showLogin();return;}

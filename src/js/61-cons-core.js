@@ -54,7 +54,7 @@ async function cLoad(forcar){
       sb.from('hub_clientes').select('*').order('nome'),
       sb.from('hub_cliente_equipe').select('*'),
       sbTudo(()=>sb.from('hub_tarefas').select('*').neq('status','cancelada').or('status.neq.concluida,concluida_em.gte.'+d60).order('prazo',{nullsFirst:false}).order('id'),8000),
-      sbTudo(()=>sb.from('hub_visitas').select('id,cliente_id,data,hora,duracao_min,tipo,modelo,titulo,foco,local,participantes,consultores,status,relatorio_status,publicado_em,criado_por,atualizado_em,pauta').order('data',{ascending:false}).order('id'),6000),
+      sbTudo(()=>sb.from('hub_visitas').select('id,cliente_id,data,hora,duracao_min,tipo,modelo,titulo,foco,local,participantes,consultores,status,relatorio_status,publicado_em,criado_por,atualizado_em,pauta,meet,meet_link,meet_aviso').order('data',{ascending:false}).order('id'),6000),
       sb.from('hub_atividade').select('*').order('em',{ascending:false}).limit(120)]);
     const ruim=[cl,eq,tk,vi,at].find(r=>r.error);if(ruim)throw ruim.error;
     C.clientes=cl.data||[];C.equipe=eq.data||[];C.tarefas=tk.data||[];C.visitas=vi.data||[];C.ativ=at.data||[];C.ok=true;C.em=Date.now();C.stale=false;sbBadges();
